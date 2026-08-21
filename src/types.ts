@@ -42,6 +42,63 @@ export interface SchemeMetadata {
   midtermWeekNumber?: number;
 }
 
+export interface AssessmentQuestion {
+  id: string;
+  questionNumber: number;
+  type: 'multiple-choice' | 'short-answer' | 'structured' | 'inquiry-essay';
+  bloomLevel: BloomLevel;
+  questionText: string;
+  options?: string[]; // for multiple choice
+  correctAnswer: string;
+  marks: number;
+  rubricCriteria: string;
+}
+
+export interface LessonAssessmentQuiz {
+  lessonId: string;
+  lessonLabel: string;
+  subject: string;
+  grade: string;
+  topic: string;
+  totalMarks: number;
+  timeAllowedMinutes: number;
+  questions: AssessmentQuestion[];
+  generalInstructions: string;
+  teacherMarkingGuide: string;
+}
+
+export interface PracticalLabGuide {
+  lessonId: string;
+  lessonLabel: string;
+  subject: string;
+  grade: string;
+  experimentTitle: string;
+  durationMinutes: number;
+  targetCompetencies: string[];
+  apparatusAndReagents: string[];
+  safetyPrecautions: string[];
+  stepByStepProcedure: string[];
+  expectedObservationTable: {
+    step: string;
+    expectedObservation: string;
+    scientificInference: string;
+  }[];
+  postLabInquiryQuestions: string[];
+  cleanupAndDisposal: string;
+}
+
+export interface CurriculumAnalyticsData {
+  totalLessons: number;
+  totalWeeks: number;
+  averageLessonsPerWeek: number;
+  bloomCounts: Record<BloomLevel, number>;
+  hotsPercentage: number; // Higher Order Thinking Skills (Analyzing + Evaluating + Creating)
+  lotsPercentage: number; // Lower Order Thinking Skills (Remembering + Understanding + Applying)
+  assessmentDistribution: Record<string, number>;
+  pacingPillar: 'Balanced' | 'Front-loaded' | 'Back-heavy' | 'Optimized';
+  strandDistribution: { name: string; count: number; percentage: number }[];
+}
+
 export interface DailyLessonPlan {
   id: string;
   lessonId: string;

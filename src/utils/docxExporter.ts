@@ -17,7 +17,7 @@ import {
   PageNumber
 } from 'docx';
 import saveAs from 'file-saver';
-import { DailyLessonPlan, SchemeLessonRow, SchemeMetadata } from '../types';
+import { DailyLessonPlan, LessonAssessmentQuiz, PracticalLabGuide, SchemeLessonRow, SchemeMetadata } from '../types';
 
 export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLessonRow[]): Promise<void> {
   const tableHeaderStyle = {
@@ -650,4 +650,222 @@ export async function exportDailyLessonPlanToDocx(plan: DailyLessonPlan): Promis
   const safeFilename = `Lesson_Plan_${plan.subject}_${plan.weekLessonLabel.replace(/\s+/g, '_')}.docx`;
   saveAs(blob, safeFilename);
 }
+
+export async function exportAssessmentQuizToDocx(quiz: LessonAssessmentQuiz, includeAnswers: boolean = true): Promise<void> {
+  const borderConfig = {
+    top: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
+    bottom: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
+    left: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
+    right: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
+  };
+
+  const questionElements: Paragraph[] = [];
+
+  quiz.questions.forEach((q) => {
+    questionElements.push(
+      new Paragraph({
+        spacing: { before: 120, after: 40 },
+        children: [
+          new TextRun({ text: `Question ${q.questionNumber} `, bold: true, size: 17, color: '1E3A8A' }),
+          new TextRun({ text: `[${q.marks} Marks | Bloom: ${q.bloomLevel}]`, bold: true, size: 14, color: '475569' })
+        ]
+      }),
+      new Paragraph({
+        spacing: { after: 60 },
+        children: [new TextRun({ text: q.questionText, size: 16, color: '0F172A' })]
+      })
+    );
+
+    if (q.options && q.options.length > 0) {
+      q.options.forEach((opt) => {
+        questionElements.push(
+          new Paragraph({
+            spacing: { after: 30 },
+            indent: { left: 360 },
+            children: [new TextRun({ text: opt, size: 15, color: '334155' })]
+          })
+        );
+      });
+    }
+
+    if (includeAnswers) {
+      questionElements.push(
+        new Paragraph({
+          spacing: { before: 40, after: 40 },
+          indent: { left: 360 },
+          children: [
+            new TextRun({ text: 'Answer / Model Solution: ', bold: true, size: 14, color: '059669' }),
+            new TextRun({ text: q.correctAnswer, size: 14, color: '059669' })
+          ]
+        }),
+        new Paragraph({
+          spacing: { after: 80 },
+          indent: { left: 360 },
+          children: [
+            new TextRun({ text: 'Marking Criteria: ', bold: true, size: 13, color: '64748B' }),
+            new TextRun({ text: q.rubricCriteria, italics: true, size: 13, color: '64748B' })
+          ]
+        })
+      );
+    } else {
+      questionElements.push(
+        new Paragraph({
+          spacing: { after: 120 },
+          children: [new TextRun({ text: '_________________________________________________________________________________', color: 'CBD5E1' })]
+        })
+      );
+    }
+  });
+
+  const doc = new Document({
+    sections: [
+      {
+        properties: {
+          page: { margin: { top: 720, bottom: 720, left: 720, right: 720 } }
+        },
+        children: [
+          new Paragraph({
+            heading: HeadingLevel.TITLE,
+            alignment: AlignmentType.CENTER,
+            children: [
+              new TextRun({ text: includeAnswers ? 'LESSON ASSESSMENT & MARKING SCHEME' : 'LESSON ASSESSMENT TEST PAPER', bold: true, size: 24, color: '1E3A8A' })
+            ]
+          }),
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { after: 140 },
+            children: [
+              new TextRun({ text: `${quiz.subject} • ${quiz.grade} • ${quiz.lessonLabel} (${quiz.topic})`, bold: true, size: 17, color: '475569' })
+            ]
+          }),
+
+          // Info Header Table
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            margins: { top: 60, bottom: 60, left: 100, right: 100 },
+            rows: [
+              new TableRow({
+                children: [
+                  new TableCell({
+                    width: { size: 33, type: WidthType.PERCENTAGE },
+                    borders: borderConfig,
+                    children: [new Paragraph({ children: [new TextRun({ text: `Total Marks: ${quiz.totalMarks}`, bold: true, size: 16 })] })]
+                  }),
+                  new TableCell({
+                    width: { size: 33, type: WidthType.PERCENTAGE },
+                    borders: borderConfig,
+                    children: [new Paragraph({ children: [new TextRun({ text: `Time Allowed: ${quiz.timeAllowedMinutes} Mins`, bold: true, size: 16 })] })]
+                  }),
+                  new TableCell({
+                    width: { size: 34, type: WidthType.PERCENTAGE },
+                    borders: borderConfig,
+                    children: [new Paragraph({ children: [new TextRun({ text: `Candidate Name: ....................`, bold: true, size: 15 })] })]
+                  })
+                ]
+              })
+            ]
+          }),
+
+          new Paragraph({
+            spacing: { before: 100, after: 60 },
+            children: [
+              new TextRun({ text: 'General Instructions: ', bold: true, size: 15 }),
+              new TextRun({ text: quiz.generalInstructions, size: 15 })
+            ]
+          }),
+
+          ...questionElements
+        ]
+      }
+    ]
+  });
+
+  const blob = await Packer.toBlob(doc);
+  const filename = `Quiz_${quiz.subject}_${quiz.lessonLabel.replace(/\s+/g, '_')}${includeAnswers ? '_Teacher_Key' : '_Student'}.docx`;
+  saveAs(blob, filename);
+}
+
+export async function exportPracticalLabGuideToDocx(lab: PracticalLabGuide): Promise<void> {
+  const borderConfig = {
+    top: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
+    bottom: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
+    left: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
+    right: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
+  };
+
+  const doc = new Document({
+    sections: [
+      {
+        properties: {
+          page: { margin: { top: 720, bottom: 720, left: 720, right: 720 } }
+        },
+        children: [
+          new Paragraph({
+            heading: HeadingLevel.TITLE,
+            alignment: AlignmentType.CENTER,
+            children: [
+              new TextRun({ text: 'LABORATORY INVESTIGATION & PRACTICAL PROTOCOL', bold: true, size: 24, color: '1E3A8A' })
+            ]
+          }),
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { after: 140 },
+            children: [
+              new TextRun({ text: `${lab.subject} • ${lab.grade} • ${lab.lessonLabel}`, bold: true, size: 17, color: '475569' })
+            ]
+          }),
+          new Paragraph({
+            spacing: { after: 80 },
+            children: [new TextRun({ text: lab.experimentTitle, bold: true, size: 18, color: '0F172A' })]
+          }),
+
+          new Paragraph({ spacing: { before: 100, after: 40 }, children: [new TextRun({ text: 'TARGET SCIENTIFIC COMPETENCIES', bold: true, size: 16, color: '1E3A8A' })] }),
+          ...lab.targetCompetencies.map(c => new Paragraph({ bullet: { level: 0 }, children: [new TextRun({ text: c, size: 15 })] })),
+
+          new Paragraph({ spacing: { before: 100, after: 40 }, children: [new TextRun({ text: 'REQUIRED APPARATUS & REAGENTS', bold: true, size: 16, color: '1E3A8A' })] }),
+          ...lab.apparatusAndReagents.map(a => new Paragraph({ bullet: { level: 0 }, children: [new TextRun({ text: a, size: 15 })] })),
+
+          new Paragraph({ spacing: { before: 100, after: 40 }, children: [new TextRun({ text: 'LABORATORY SAFETY & RISK PRECAUTIONS', bold: true, size: 16, color: 'DC2626' })] }),
+          ...lab.safetyPrecautions.map(s => new Paragraph({ bullet: { level: 0 }, children: [new TextRun({ text: s, size: 15, color: '991B1B' })] })),
+
+          new Paragraph({ spacing: { before: 120, after: 60 }, children: [new TextRun({ text: 'EXPERIMENTAL METHOD & STEP-BY-STEP PROCEDURE', bold: true, size: 16, color: '1E3A8A' })] }),
+          ...lab.stepByStepProcedure.map(step => new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: step, size: 15 })] })),
+
+          new Paragraph({ spacing: { before: 120, after: 60 }, children: [new TextRun({ text: 'OBSERVATION & DATA COLLECTION TABLE', bold: true, size: 16, color: '1E3A8A' })] }),
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            margins: { top: 60, bottom: 60, left: 80, right: 80 },
+            rows: [
+              new TableRow({
+                tableHeader: true,
+                children: [
+                  new TableCell({ width: { size: 25, type: WidthType.PERCENTAGE }, shading: { fill: '1E3A8A', type: ShadingType.CLEAR }, borders: borderConfig, children: [new Paragraph({ children: [new TextRun({ text: 'Experimental Stage', bold: true, color: 'FFFFFF', size: 15 })] })] }),
+                  new TableCell({ width: { size: 40, type: WidthType.PERCENTAGE }, shading: { fill: '1E3A8A', type: ShadingType.CLEAR }, borders: borderConfig, children: [new Paragraph({ children: [new TextRun({ text: 'Expected Observation', bold: true, color: 'FFFFFF', size: 15 })] })] }),
+                  new TableCell({ width: { size: 35, type: WidthType.PERCENTAGE }, shading: { fill: '1E3A8A', type: ShadingType.CLEAR }, borders: borderConfig, children: [new Paragraph({ children: [new TextRun({ text: 'Scientific Inference', bold: true, color: 'FFFFFF', size: 15 })] })] })
+                ]
+              }),
+              ...lab.expectedObservationTable.map(row => new TableRow({
+                children: [
+                  new TableCell({ width: { size: 25, type: WidthType.PERCENTAGE }, borders: borderConfig, children: [new Paragraph({ children: [new TextRun({ text: row.step, bold: true, size: 15 })] })] }),
+                  new TableCell({ width: { size: 40, type: WidthType.PERCENTAGE }, borders: borderConfig, children: [new Paragraph({ children: [new TextRun({ text: row.expectedObservation, size: 15 })] })] }),
+                  new TableCell({ width: { size: 35, type: WidthType.PERCENTAGE }, borders: borderConfig, children: [new Paragraph({ children: [new TextRun({ text: row.scientificInference, size: 15 })] })] })
+                ]
+              }))
+            ]
+          }),
+
+          new Paragraph({ spacing: { before: 120, after: 40 }, children: [new TextRun({ text: 'POST-LAB INQUIRY QUESTIONS', bold: true, size: 16, color: '1E3A8A' })] }),
+          ...lab.postLabInquiryQuestions.map(q => new Paragraph({ spacing: { after: 40 }, children: [new TextRun({ text: q, size: 15 })] })),
+
+          new Paragraph({ spacing: { before: 100 }, children: [new TextRun({ text: `Waste Disposal: ${lab.cleanupAndDisposal}`, italics: true, size: 14, color: '64748B' })] })
+        ]
+      }
+    ]
+  });
+
+  const blob = await Packer.toBlob(doc);
+  const filename = `Lab_Practical_${lab.subject}_${lab.lessonLabel.replace(/\s+/g, '_')}.docx`;
+  saveAs(blob, filename);
+}
+
 

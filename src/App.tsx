@@ -5,12 +5,34 @@ import { MatrixGrid } from './components/MatrixGrid';
 import { PythonScriptModal } from './components/PythonScriptModal';
 import { EditRowModal } from './components/EditRowModal';
 import { DailyLessonPlanModal } from './components/DailyLessonPlanModal';
+import { AssessmentQuizModal } from './components/AssessmentQuizModal';
+import { PracticalLabGuideModal } from './components/PracticalLabGuideModal';
+import { AnalyticsDashboardModal } from './components/AnalyticsDashboardModal';
+import { SchemePortfolioModal } from './components/SchemePortfolioModal';
+import { BatchDateShiftModal } from './components/BatchDateShiftModal';
 import { PrintView } from './components/PrintView';
-import { SchemeMetadata, SchemeLessonRow, DailyLessonPlan } from './types';
+import {
+  SchemeMetadata,
+  SchemeLessonRow,
+  DailyLessonPlan,
+  LessonAssessmentQuiz,
+  PracticalLabGuide,
+  SavedSchemeProject,
+} from './types';
 import { PRESET_TEMPLATES } from './data/templates';
-import { generateSchemeMatrix, generateDailyLessonPlan } from './utils/schemeGenerator';
+import {
+  generateSchemeMatrix,
+  generateDailyLessonPlan,
+  generateAssessmentQuiz,
+  generatePracticalLabGuide,
+  calculateCurriculumAnalytics,
+  reorderSchemeRows,
+  shiftSchemeDates,
+} from './utils/schemeGenerator';
 import { exportSchemeToDocx } from './utils/docxExporter';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
+
+const STORAGE_KEY = 'ai_schemes_portfolio_v1';
 
 export default function App() {
   const initialPreset = PRESET_TEMPLATES[0];
@@ -29,6 +51,7 @@ export default function App() {
     termStartDate: '2026-09-01',
     hasMidtermBreak: true,
     midtermBreakWeek: 6,
+    midtermWeekNumber: 6,
   });
 
   const [syllabusText, setSyllabusText] = useState(initialPreset.syllabusText);
@@ -37,10 +60,34 @@ export default function App() {
   const [isGenerating, setIsGenerating] = useState(false);
   const [isExportingDocx, setIsExportingDocx] = useState(false);
 
+  // Saved portfolio
+  const [savedProjects, setSavedProjects] = useState<SavedSchemeProject[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  // Save projects to localStorage on update
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(savedProjects));
+    } catch (e) {
+      console.warn('LocalStorage error:', e);
+    }
+  }, [savedProjects]);
+
   // Modals and Views
   const [isPythonModalOpen, setIsPythonModalOpen] = useState(false);
   const [editingRow, setEditingRow] = useState<SchemeLessonRow | null>(null);
   const [selectedLessonPlan, setSelectedLessonPlan] = useState<DailyLessonPlan | null>(null);
+  const [selectedQuiz, setSelectedQuiz] = useState<LessonAssessmentQuiz | null>(null);
+  const [selectedLabGuide, setSelectedLabGuide] = useState<PracticalLabGuide | null>(null);
+  const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
+  const [isPortfolioOpen, setIsPortfolioOpen] = useState(false);
+  const [isDateShiftOpen, setIsDateShiftOpen] = useState(false);
   const [isPrintView, setIsPrintView] = useState(false);
 
   // Notification Toast
@@ -83,6 +130,86 @@ export default function App() {
     setSelectedLessonPlan(plan);
   };
 
+  // Open Formative Quiz
+  const handleOpenQuiz = (row: SchemeLessonRow) => {
+    const quiz = generateAssessmentQuiz(row, metadata);
+    setSelectedQuiz(quiz);
+  };
+
+  // Open Practical Lab Guide
+  const handleOpenLabGuide = (row: SchemeLessonRow) => {
+    const lab = generatePracticalLabGuide(row, metadata);
+    setSelectedLabGuide(lab);
+  };
+
+  // Move row up
+  const handleMoveRowUp = (index: number) => {
+    if (index <= 0) return;
+    const reordered = reorderSchemeRows(rows, index, index - 1);
+    setRows(reordered);
+    showToast('info', 'Shifted lesson sequence order');
+  };
+
+  // Move row down
+  const handleMoveRowDown = (index: number) => {
+    if (index >= rows.length - 1) return;
+    const reordered = reorderSchemeRows(rows, index, index + 1);
+    setRows(reordered);
+    showToast('info', 'Shifted lesson sequence order');
+  };
+
+  // Batch Date Shift
+  const handleApplyDateShift = (startDate: string, hasMidterm: boolean, midtermWeek: number) => {
+    const updatedMetadata = {
+      ...metadata,
+      termStartDate: startDate,
+      hasMidtermBreak: hasMidterm,
+      midtermBreakWeek: midtermWeek,
+      midtermWeekNumber: midtermWeek,
+    };
+    setMetadata(updatedMetadata);
+    const updatedRows = shiftSchemeDates(rows, startDate, hasMidterm, midtermWeek);
+    setRows(updatedRows);
+    showToast('success', `📅 Recalculated term dates from ${startDate} with 5-day school cycles.`);
+  };
+
+  // Save current project to portfolio
+  const handleSaveToPortfolio = (title: string) => {
+    const newProject: SavedSchemeProject = {
+      id: `proj-${Date.now()}`,
+      title,
+      lastModified: Date.now(),
+      metadata,
+      syllabusText,
+      textbookText,
+      rows,
+    };
+
+    setSavedProjects((prev) => [newProject, ...prev]);
+    showToast('success', `Saved "${title}" to your scheme portfolio!`);
+  };
+
+  // Load project from portfolio
+  const handleLoadProject = (project: SavedSchemeProject) => {
+    setMetadata(project.metadata);
+    setSyllabusText(project.syllabusText);
+    setTextbookText(project.textbookText);
+    setRows(project.rows);
+    showToast('success', `Loaded "${project.title}" into workspace.`);
+  };
+
+  // Delete project
+  const handleDeleteProject = (id: string) => {
+    setSavedProjects((prev) => prev.filter((p) => p.id !== id));
+    showToast('info', 'Removed scheme from portfolio.');
+  };
+
+  // Import backup
+  const handleImportBackup = (imported: SavedSchemeProject[]) => {
+    setSavedProjects((prev) => [...imported, ...prev]);
+    showToast('success', `Imported ${imported.length} schemes into library.`);
+  };
+
   // Gemini AI-Enhanced Generation
   const handleGenerateAI = async () => {
     setIsGenerating(true);
@@ -121,7 +248,11 @@ export default function App() {
             lessonNumber: l.lessonNumber || (idx % metadata.lessonsPerWeek) + 1,
             weekLessonLabel: l.weekLessonLabel || `W${Math.floor(idx / metadata.lessonsPerWeek) + 1} L${(idx % metadata.lessonsPerWeek) + 1}`,
             topic: l.topic || 'Curriculum Topic',
+            subtopic: l.subtopic || '',
             specificLearningObjectives: l.specificLearningObjectives || 'Understand core objectives',
+            bloomLevel: l.bloomLevel || 'Understanding',
+            keyInquiryQuestion: l.keyInquiryQuestion || '',
+            coreCompetencies: l.coreCompetencies || '',
             referencesAndResources: l.referencesAndResources || 'Standard Textbook',
             learningActivities: l.learningActivities || 'Guided instruction & practice',
             assessmentMethod: l.assessmentMethod || 'Formative assessment',
@@ -137,7 +268,6 @@ export default function App() {
       }
     } catch (err: any) {
       console.error('AI generation error:', err);
-      // Fallback
       const fallbackRows = generateSchemeMatrix(metadata, syllabusText, textbookText);
       setRows(fallbackRows);
       showToast(
@@ -161,6 +291,10 @@ export default function App() {
       numberOfWeeks: initialPreset.weeks,
       lessonsPerWeek: initialPreset.lessonsPerWeek,
       availableResources: initialPreset.resources,
+      curriculumFramework: initialPreset.framework,
+      termStartDate: '2026-09-01',
+      hasMidtermBreak: true,
+      midtermBreakWeek: 6,
     });
     setSyllabusText(initialPreset.syllabusText);
     setTextbookText(initialPreset.textbookText);
@@ -174,7 +308,7 @@ export default function App() {
       initialPreset.textbookText
     );
     setRows(defaultRows);
-    showToast('info', 'Reset all inputs to default Biology template.');
+    showToast('info', 'Reset all inputs to default template.');
   };
 
   // Clear Matrix
@@ -206,8 +340,11 @@ export default function App() {
     if (rows.length === 0) return;
     const headers = [
       'Week & Lesson',
+      'Dates',
       'Topic / Subtopic',
       'Specific Learning Objectives',
+      "Bloom's Level",
+      'Key Inquiry Question',
       'Textbook & Resources',
       'Learning Activities',
       'Assessment Method',
@@ -219,8 +356,11 @@ export default function App() {
       csvLines.push(
         [
           escape(r.weekLessonLabel),
-          escape(r.topic),
+          escape(r.dateRange || ''),
+          escape(r.topic + (r.subtopic ? ` - ${r.subtopic}` : '')),
           escape(r.specificLearningObjectives),
+          escape(r.bloomLevel || ''),
+          escape(r.keyInquiryQuestion || ''),
           escape(r.referencesAndResources),
           escape(r.learningActivities),
           escape(r.assessmentMethod),
@@ -251,6 +391,7 @@ export default function App() {
       weekLessonLabel: `W${newWeekNum} L${nextLesson}`,
       topic: 'New Topic',
       specificLearningObjectives: 'By the end of the lesson, learners should be able to...',
+      bloomLevel: 'Understanding',
       referencesAndResources: 'Textbook Reference',
       learningActivities: 'Guided classroom instruction and exercises.',
       assessmentMethod: 'Formative questioning & worksheet',
@@ -271,6 +412,8 @@ export default function App() {
     showToast('success', `Updated lesson ${updated.weekLessonLabel}`);
   };
 
+  const analyticsData = calculateCurriculumAnalytics(rows, metadata);
+
   if (isPrintView) {
     return (
       <PrintView
@@ -288,7 +431,9 @@ export default function App() {
       <Header
         metadata={metadata}
         rows={rows}
+        savedCount={savedProjects.length}
         onOpenPythonModal={() => setIsPythonModalOpen(true)}
+        onOpenPortfolio={() => setIsPortfolioOpen(true)}
         onPrint={() => setIsPrintView(true)}
       />
 
@@ -323,6 +468,12 @@ export default function App() {
             onAddRow={handleAddRow}
             onExportCsv={handleExportCsv}
             onOpenLessonPlan={handleOpenLessonPlan}
+            onOpenAssessmentQuiz={handleOpenQuiz}
+            onOpenLabGuide={handleOpenLabGuide}
+            onOpenAnalytics={() => setIsAnalyticsOpen(true)}
+            onOpenDateShift={() => setIsDateShiftOpen(true)}
+            onMoveRowUp={handleMoveRowUp}
+            onMoveRowDown={handleMoveRowDown}
           />
         </div>
       </main>
@@ -348,6 +499,54 @@ export default function App() {
         onClose={() => setSelectedLessonPlan(null)}
       />
 
+      {/* Formative Assessment & Marking Rubric Modal */}
+      <AssessmentQuizModal
+        quiz={selectedQuiz}
+        isOpen={selectedQuiz !== null}
+        onClose={() => setSelectedQuiz(null)}
+      />
+
+      {/* Practical Lab & Experiment Guide Modal */}
+      <PracticalLabGuideModal
+        guide={selectedLabGuide}
+        isOpen={selectedLabGuide !== null}
+        onClose={() => setSelectedLabGuide(null)}
+      />
+
+      {/* Curriculum Analytics Dashboard */}
+      <AnalyticsDashboardModal
+        analytics={analyticsData}
+        metadata={metadata}
+        isOpen={isAnalyticsOpen}
+        onClose={() => setIsAnalyticsOpen(false)}
+      />
+
+      {/* Scheme Portfolio & Multi-Subject Library */}
+      <SchemePortfolioModal
+        currentProject={{
+          metadata,
+          syllabusText,
+          textbookText,
+          rows,
+        }}
+        savedProjects={savedProjects}
+        isOpen={isPortfolioOpen}
+        onClose={() => setIsPortfolioOpen(false)}
+        onSaveCurrent={handleSaveToPortfolio}
+        onLoadProject={handleLoadProject}
+        onDeleteProject={handleDeleteProject}
+        onImportBackup={handleImportBackup}
+      />
+
+      {/* Academic Calendar Batch Date Shifter */}
+      <BatchDateShiftModal
+        metadata={metadata}
+        rows={rows}
+        isOpen={isDateShiftOpen}
+        onClose={() => setIsDateShiftOpen(false)}
+        onApplyShift={handleApplyDateShift}
+      />
+
       {/* Floating Toast Notification */}
       {toast && (
         <div
@@ -371,3 +570,4 @@ export default function App() {
     </div>
   );
 }
+

@@ -408,3 +408,261 @@ export function generateDailyLessonPlan(
   };
 }
 
+export function generateAssessmentQuiz(
+  row: SchemeLessonRow,
+  metadata: SchemeMetadata
+): import('../types').LessonAssessmentQuiz {
+  const bloom = row.bloomLevel || classifyBloomLevel(row.specificLearningObjectives);
+  const topic = row.topic;
+  const subtopic = row.subtopic || row.topic;
+
+  return {
+    lessonId: row.id,
+    lessonLabel: row.weekLessonLabel,
+    subject: metadata.subjectName || 'Subject',
+    grade: metadata.gradeLevel || 'Secondary Level',
+    topic: `${topic} (${subtopic})`,
+    totalMarks: 25,
+    timeAllowedMinutes: 30,
+    generalInstructions: 'Answer all questions in the spaces provided. Show all working clearly where calculations are required.',
+    questions: [
+      {
+        id: `q-1-${row.id}`,
+        questionNumber: 1,
+        type: 'multiple-choice',
+        bloomLevel: 'Remembering',
+        questionText: `Which of the following best defines the primary concept of ${subtopic}?`,
+        options: [
+          `A) The fundamental principle describing the mechanism of ${subtopic}.`,
+          `B) An unrelated secondary phenomenon occurring in isolated conditions.`,
+          `C) A theoretical constant with no observable physical application.`,
+          `D) A temporary reaction that dissipates immediately without effect.`
+        ],
+        correctAnswer: 'A',
+        marks: 2,
+        rubricCriteria: 'Award 2 marks for correct option A; 0 marks otherwise.'
+      },
+      {
+        id: `q-2-${row.id}`,
+        questionNumber: 2,
+        type: 'short-answer',
+        bloomLevel: 'Understanding',
+        questionText: `Explain why understanding ${subtopic} is essential when analyzing systems in ${metadata.subjectName}. State two key reasons.`,
+        correctAnswer: `1. It allows direct calculation and prediction of system behaviors.\n2. It provides foundational clarity for subsequent advanced topics in ${metadata.subjectName}.`,
+        marks: 4,
+        rubricCriteria: '2 marks for reason 1 with valid scientific/mathematical terminology; 2 marks for reason 2.'
+      },
+      {
+        id: `q-3-${row.id}`,
+        questionNumber: 3,
+        type: 'structured',
+        bloomLevel: 'Applying',
+        questionText: `A practical scenario requires applying principles of ${subtopic} to solve a structured problem:\n(a) Identify the required variables and formulas.\n(b) Step through the solution process and state your final conclusion clearly.`,
+        correctAnswer: `(a) Correct variables identified with appropriate standard units (3 marks).\n(b) Step-by-step execution following mathematical/logical principles, arriving at valid conclusion (4 marks).`,
+        marks: 7,
+        rubricCriteria: '3 marks for part (a) setup and identification; 4 marks for part (b) logical progression and final answer.'
+      },
+      {
+        id: `q-4-${row.id}`,
+        questionNumber: 4,
+        type: 'inquiry-essay',
+        bloomLevel: bloom === 'Creating' || bloom === 'Evaluating' ? bloom : 'Analyzing',
+        questionText: `${row.keyInquiryQuestion || `Critically analyze how the principles of ${subtopic} can be applied to solve a modern real-world problem. Justify your reasoning with supporting evidence.`}`,
+        correctAnswer: `Comprehensive response demonstrating in-depth critical thinking, synthesis of concept principles, coherent argument structure, and realistic real-world evaluation.`,
+        marks: 12,
+        rubricCriteria: 'Band 1 (10-12m): Thorough analysis with exceptional depth and evidence. Band 2 (6-9m): Competent analysis with good understanding. Band 3 (1-5m): Basic descriptive points with limited justification.'
+      }
+    ],
+    teacherMarkingGuide: `Complete marking key for ${metadata.subjectName} (${row.weekLessonLabel}). Grade constructively, awarding partial marks for valid reasoning and correct procedural working steps.`
+  };
+}
+
+export function generatePracticalLabGuide(
+  row: SchemeLessonRow,
+  metadata: SchemeMetadata
+): import('../types').PracticalLabGuide {
+  const cleanTopic = row.topic.replace(/\[.*?\]/g, '').trim();
+  const subtopic = row.subtopic || cleanTopic;
+
+  const apparatus = row.referencesAndResources.includes('| Equipment:')
+    ? row.referencesAndResources.split('| Equipment:')[1].split(',').map(s => s.trim())
+    : [
+        'Safety goggles & lab coats',
+        'Precision digital balance / calibrated measuring cylinder',
+        'Test tubes, beaker rack & stirring rods',
+        'Digital stopwatch & temperature probe',
+        'Standard reagent sample / experimental specimen kit'
+      ];
+
+  return {
+    lessonId: row.id,
+    lessonLabel: row.weekLessonLabel,
+    subject: metadata.subjectName || 'Science & Technical',
+    grade: metadata.gradeLevel || 'Secondary Level',
+    experimentTitle: `Practical Investigation: Empirical Analysis of ${subtopic}`,
+    durationMinutes: 60,
+    targetCompetencies: [
+      'Accurate apparatus assembly and calibration',
+      'Systematic data collection, measurement & tabulations',
+      'Scientific error mitigation and analytical deduction',
+      'Laboratory safety compliance & risk management'
+    ],
+    apparatusAndReagents: apparatus,
+    safetyPrecautions: [
+      'Wear protective eye goggles and laboratory coats throughout the procedure.',
+      'Handle glassware with caution; report any cracks or spills immediately to the teacher.',
+      'Ensure work benches are dry and free of obstruction before beginning.',
+      'Never ingest chemicals; dispose of waste only in designated hazardous receptacles.'
+    ],
+    stepByStepProcedure: [
+      `Step 1: Set up the experimental apparatus for testing ${subtopic} according to the standardized diagram on the board.`,
+      'Step 2: Calibrate all measuring sensors/instruments to baseline zero before commencing trials.',
+      `Step 3: Introduce the controlled specimen/variable and record initial baseline observations in Table 1.`,
+      `Step 4: Conduct three repeated measurement trials for consistency; record time intervals and quantifiable changes.`,
+      'Step 5: Calculate mean values and determine percentage uncertainty across all measured parameters.'
+    ],
+    expectedObservationTable: [
+      {
+        step: 'Trial 1 (Baseline)',
+        expectedObservation: `Steady quantifiable reaction/measurement consistent with ${subtopic} theory.`,
+        scientificInference: `Confirms initial theoretical hypothesis under standard laboratory conditions.`
+      },
+      {
+        step: 'Trial 2 (Variable Adjustment)',
+        expectedObservation: `Proportional change in rate/magnitude corresponding to increased test variable.`,
+        scientificInference: `Demonstrates direct proportionality and mechanism dynamics.`
+      },
+      {
+        step: 'Trial 3 (Confirmatory Run)',
+        expectedObservation: `Reproducible data within ±3% experimental margin of error.`,
+        scientificInference: `Validates precision of testing procedure and reliability of conclusions.`
+      }
+    ],
+    postLabInquiryQuestions: [
+      `1. Explain how your measured results support or refute the core model of ${subtopic}.`,
+      `2. Identify two potential sources of systematic or random experimental error and suggest specific improvements.`,
+      `3. How would varying the ambient temperature or concentration alter the observed outcomes?`
+    ],
+    cleanupAndDisposal: 'Wash and rinse all glassware thoroughly with distilled water. Return all probes and balances to the storage station. Wipe bench surfaces clean.'
+  };
+}
+
+export function calculateCurriculumAnalytics(
+  rows: SchemeLessonRow[],
+  metadata: SchemeMetadata
+): import('../types').CurriculumAnalyticsData {
+  const bloomCounts: Record<BloomLevel, number> = {
+    Remembering: 0,
+    Understanding: 0,
+    Applying: 0,
+    Analyzing: 0,
+    Evaluating: 0,
+    Creating: 0
+  };
+
+  const assessmentDistribution: Record<string, number> = {};
+  const strandCounts: Record<string, number> = {};
+
+  const totalLessons = rows.length;
+  if (totalLessons === 0) {
+    return {
+      totalLessons: 0,
+      totalWeeks: metadata.numberOfWeeks,
+      averageLessonsPerWeek: metadata.lessonsPerWeek,
+      bloomCounts,
+      hotsPercentage: 0,
+      lotsPercentage: 0,
+      assessmentDistribution: {},
+      pacingPillar: 'Balanced',
+      strandDistribution: []
+    };
+  }
+
+  for (const row of rows) {
+    const b = row.bloomLevel || 'Understanding';
+    bloomCounts[b] = (bloomCounts[b] || 0) + 1;
+
+    // Assessment category
+    const assessCategory = row.assessmentMethod.split('&')[0].trim().slice(0, 30);
+    assessmentDistribution[assessCategory] = (assessmentDistribution[assessCategory] || 0) + 1;
+
+    // Strand/Topic
+    const cleanTopic = row.topic.replace(/\[.*?\]/g, '').trim();
+    strandCounts[cleanTopic] = (strandCounts[cleanTopic] || 0) + 1;
+  }
+
+  const hotsCount = bloomCounts.Analyzing + bloomCounts.Evaluating + bloomCounts.Creating;
+  const lotsCount = bloomCounts.Remembering + bloomCounts.Understanding + bloomCounts.Applying;
+
+  const hotsPercentage = Math.round((hotsCount / totalLessons) * 100);
+  const lotsPercentage = 100 - hotsPercentage;
+
+  const strandDistribution = Object.entries(strandCounts)
+    .map(([name, count]) => ({
+      name,
+      count,
+      percentage: Math.round((count / totalLessons) * 100)
+    }))
+    .sort((a, b) => b.count - a.count);
+
+  const pacingPillar = hotsPercentage >= 40 ? 'Optimized' : 'Balanced';
+
+  return {
+    totalLessons,
+    totalWeeks: metadata.numberOfWeeks,
+    averageLessonsPerWeek: metadata.lessonsPerWeek,
+    bloomCounts,
+    hotsPercentage,
+    lotsPercentage,
+    assessmentDistribution,
+    pacingPillar,
+    strandDistribution
+  };
+}
+
+export function shiftSchemeDates(
+  rows: SchemeLessonRow[],
+  startDate: string,
+  hasMidterm: boolean,
+  midtermWeek: number
+): SchemeLessonRow[] {
+  return rows.map((row) => {
+    const { dateRange } = computeWeekDateRange(startDate, row.weekNumber, hasMidterm, midtermWeek);
+    return {
+      ...row,
+      dateRange: dateRange || undefined
+    };
+  });
+}
+
+export function reorderSchemeRows(
+  rows: SchemeLessonRow[],
+  fromIndex: number,
+  toIndex: number
+): SchemeLessonRow[] {
+  if (fromIndex < 0 || fromIndex >= rows.length || toIndex < 0 || toIndex >= rows.length) {
+    return rows;
+  }
+
+  const result = Array.from(rows);
+  const [removed] = result.splice(fromIndex, 1);
+  result.splice(toIndex, 0, removed);
+
+  // Recalculate Wx Ly labels sequentially preserving week structure
+  let currentWeek = 1;
+  let currentLessonInWeek = 1;
+  const lessonsPerWeek = rows[0]?.weekNumber ? Math.max(1, Math.round(rows.length / (rows[rows.length - 1].weekNumber || 1))) : 4;
+
+  return result.map((row, idx) => {
+    const week = Math.floor(idx / lessonsPerWeek) + 1;
+    const lesson = (idx % lessonsPerWeek) + 1;
+    return {
+      ...row,
+      weekNumber: week,
+      lessonNumber: lesson,
+      weekLessonLabel: `W${week} L${lesson}`
+    };
+  });
+}
+
+

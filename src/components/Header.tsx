@@ -1,18 +1,22 @@
 import React from 'react';
-import { BookOpen, Sparkles, Download, Printer, Code2, CheckCircle2 } from 'lucide-react';
+import { BookOpen, Sparkles, Download, Printer, Code2, CheckCircle2, FolderOpen } from 'lucide-react';
 import { SchemeMetadata, SchemeLessonRow } from '../types';
 
 interface HeaderProps {
   metadata: SchemeMetadata;
   rows: SchemeLessonRow[];
+  savedCount: number;
   onOpenPythonModal: () => void;
+  onOpenPortfolio: () => void;
   onPrint: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
   metadata,
   rows,
+  savedCount,
   onOpenPythonModal,
+  onOpenPortfolio,
   onPrint,
 }) => {
   const totalLessons = rows.length;
@@ -64,13 +68,28 @@ export const Header: React.FC<HeaderProps> = ({
             )}
 
             <button
+              id="btn-open-portfolio"
+              onClick={onOpenPortfolio}
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-blue-600/90 hover:bg-blue-600 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+              title="Open multi-subject schemes library and portfolio"
+            >
+              <FolderOpen className="w-4 h-4" />
+              <span>Library</span>
+              {savedCount > 0 && (
+                <span className="px-1.5 py-0.2 rounded-full bg-white/20 text-white text-[10px] font-mono">
+                  {savedCount}
+                </span>
+              )}
+            </button>
+
+            <button
               id="btn-open-python-modal"
               onClick={onOpenPythonModal}
               className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 hover:border-slate-600 transition-colors shadow-sm cursor-pointer"
               title="View & Download Standalone Python (Tkinter/ttk) Desktop Script"
             >
               <Code2 className="w-4 h-4 text-emerald-400" />
-              <span>Python Desktop App</span>
+              <span className="hidden sm:inline">Python Desktop App</span>
             </button>
 
             <button

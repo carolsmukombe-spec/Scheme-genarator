@@ -17,7 +17,10 @@ import {
   BookOpenCheck,
   Calendar,
   Sparkles,
-  Award
+  Award,
+  FlaskConical,
+  BarChart3,
+  ArrowUpDown
 } from 'lucide-react';
 import { BloomLevel, SchemeLessonRow, SchemeMetadata } from '../types';
 
@@ -32,6 +35,12 @@ interface MatrixGridProps {
   onAddRow: () => void;
   onExportCsv: () => void;
   onOpenLessonPlan: (row: SchemeLessonRow) => void;
+  onOpenAssessmentQuiz: (row: SchemeLessonRow) => void;
+  onOpenLabGuide: (row: SchemeLessonRow) => void;
+  onOpenAnalytics: () => void;
+  onOpenDateShift: () => void;
+  onMoveRowUp: (index: number) => void;
+  onMoveRowDown: (index: number) => void;
 }
 
 export const MatrixGrid: React.FC<MatrixGridProps> = ({
@@ -45,6 +54,12 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
   onAddRow,
   onExportCsv,
   onOpenLessonPlan,
+  onOpenAssessmentQuiz,
+  onOpenLabGuide,
+  onOpenAnalytics,
+  onOpenDateShift,
+  onMoveRowUp,
+  onMoveRowDown,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterWeek, setFilterWeek] = useState<string>('all');
@@ -161,6 +176,28 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
 
           {/* Action Buttons */}
           <div className="flex items-center flex-wrap gap-2">
+            <button
+              id="btn-open-analytics"
+              onClick={onOpenAnalytics}
+              disabled={rows.length === 0}
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              title="View Bloom's cognitive balance & pacing analytics"
+            >
+              <BarChart3 className="w-3.5 h-3.5" />
+              <span>Analytics</span>
+            </button>
+
+            <button
+              id="btn-open-date-shift"
+              onClick={onOpenDateShift}
+              disabled={rows.length === 0}
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              title="Shift term calendar dates and midterm breaks"
+            >
+              <Calendar className="w-3.5 h-3.5" />
+              <span>Shift Dates</span>
+            </button>
+
             <button
               id="btn-add-lesson-slot"
               onClick={onAddRow}
@@ -402,27 +439,64 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
 
                       {/* Actions */}
                       <td className="py-2.5 px-2 text-center align-top whitespace-nowrap">
-                        <div className="flex flex-col gap-1 items-center">
+                        <div className="flex flex-col gap-1 items-stretch">
                           {/* Lesson Plan Button */}
                           <button
                             onClick={() => onOpenLessonPlan(row)}
-                            className="w-full py-1 px-2 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
-                            title="Generate and view daily lesson plan breakdown"
+                            className="py-1 px-1.5 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[10px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                            title="Generate and view 4-stage daily lesson plan breakdown"
                           >
-                            <BookOpenCheck className="w-3.5 h-3.5" />
+                            <BookOpenCheck className="w-3 h-3" />
                             <span>Lesson Plan</span>
                           </button>
 
-                          <div className="flex items-center justify-center space-x-1 mt-0.5">
+                          {/* Quiz & Rubric Button */}
+                          <button
+                            onClick={() => onOpenAssessmentQuiz(row)}
+                            className="py-1 px-1.5 rounded bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 text-[10px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                            title="Generate 4-question formative assessment quiz with rubric"
+                          >
+                            <Award className="w-3 h-3" />
+                            <span>Quiz & Scheme</span>
+                          </button>
+
+                          {/* Practical Lab Guide Button */}
+                          <button
+                            onClick={() => onOpenLabGuide(row)}
+                            className="py-1 px-1.5 rounded bg-teal-50 hover:bg-teal-100 text-teal-700 border border-teal-200 text-[10px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                            title="Generate STEM laboratory protocol and apparatus checklist"
+                          >
+                            <FlaskConical className="w-3 h-3" />
+                            <span>Lab / Practical</span>
+                          </button>
+
+                          {/* Reorder & Control Icons */}
+                          <div className="flex items-center justify-center space-x-1 mt-0.5 pt-1 border-t border-slate-200/60">
+                            <button
+                              onClick={() => onMoveRowUp(idx)}
+                              disabled={idx === 0}
+                              className="p-1 rounded hover:bg-slate-200 text-slate-500 hover:text-slate-900 disabled:opacity-30 disabled:hover:bg-transparent transition-colors cursor-pointer"
+                              title="Move lesson earlier"
+                            >
+                              <MoveUp className="w-3 h-3" />
+                            </button>
+                            <button
+                              onClick={() => onMoveRowDown(idx)}
+                              disabled={idx === filteredRows.length - 1}
+                              className="p-1 rounded hover:bg-slate-200 text-slate-500 hover:text-slate-900 disabled:opacity-30 disabled:hover:bg-transparent transition-colors cursor-pointer"
+                              title="Move lesson later"
+                            >
+                              <MoveDown className="w-3 h-3" />
+                            </button>
                             <button
                               onClick={() => handleCopySingleRow(row)}
                               className="p-1 rounded hover:bg-slate-200 text-slate-600 hover:text-blue-600 transition-colors cursor-pointer"
                               title="Copy single lesson text to clipboard"
                             >
                               {copiedRowId === row.id ? (
-                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                                <Check className="w-3 h-3 text-emerald-600" />
                               ) : (
-                                <Copy className="w-3.5 h-3.5" />
+                                <Copy className="w-3 h-3" />
                               )}
                             </button>
                             <button
@@ -430,14 +504,14 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
                               className="p-1 rounded hover:bg-slate-200 text-slate-600 hover:text-blue-600 transition-colors cursor-pointer"
                               title="Edit Lesson Row"
                             >
-                              <Edit2 className="w-3.5 h-3.5" />
+                              <Edit2 className="w-3 h-3" />
                             </button>
                             <button
                               onClick={() => onDeleteRow(row.id)}
                               className="p-1 rounded hover:bg-rose-100 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
                               title="Delete Lesson Row"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
+                              <Trash2 className="w-3 h-3" />
                             </button>
                           </div>
                         </div>

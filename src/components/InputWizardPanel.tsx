@@ -30,6 +30,7 @@ interface InputWizardPanelProps {
   onGenerateAlgorithm: () => void;
   onGenerateAI: () => void;
   onReset: () => void;
+  onOpenStandards?: () => void;
 }
 
 export const InputWizardPanel: React.FC<InputWizardPanelProps> = ({
@@ -43,6 +44,7 @@ export const InputWizardPanel: React.FC<InputWizardPanelProps> = ({
   onGenerateAlgorithm,
   onGenerateAI,
   onReset,
+  onOpenStandards,
 }) => {
   const syllabusFileInputRef = useRef<HTMLInputElement>(null);
   const textbookFileInputRef = useRef<HTMLInputElement>(null);
@@ -357,6 +359,16 @@ export const InputWizardPanel: React.FC<InputWizardPanelProps> = ({
                 Syllabus Data (Topics & Learning Objectives)
               </label>
               <div className="flex items-center gap-2">
+                {onOpenStandards && (
+                  <button
+                    type="button"
+                    onClick={onOpenStandards}
+                    className="text-[11px] text-indigo-600 hover:text-indigo-700 bg-indigo-50 hover:bg-indigo-100 px-2 py-0.5 rounded border border-indigo-200 flex items-center gap-1 font-semibold cursor-pointer transition-colors"
+                  >
+                    <BookOpen className="w-3 h-3" />
+                    Standards DB
+                  </button>
+                )}
                 <input
                   type="file"
                   ref={syllabusFileInputRef}

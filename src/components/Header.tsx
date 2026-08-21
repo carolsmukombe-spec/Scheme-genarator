@@ -1,5 +1,5 @@
 import React from 'react';
-import { BookOpen, Sparkles, Download, Printer, Code2, CheckCircle2, FolderOpen } from 'lucide-react';
+import { BookOpen, Sparkles, Download, Printer, Code2, CheckCircle2, FolderOpen, Globe, Compass, Layers } from 'lucide-react';
 import { SchemeMetadata, SchemeLessonRow } from '../types';
 
 interface HeaderProps {
@@ -8,6 +8,8 @@ interface HeaderProps {
   savedCount: number;
   onOpenPythonModal: () => void;
   onOpenPortfolio: () => void;
+  onOpenStandards: () => void;
+  onOpenTranslation: () => void;
   onPrint: () => void;
 }
 
@@ -17,6 +19,8 @@ export const Header: React.FC<HeaderProps> = ({
   savedCount,
   onOpenPythonModal,
   onOpenPortfolio,
+  onOpenStandards,
+  onOpenTranslation,
   onPrint,
 }) => {
   const totalLessons = rows.length;
@@ -41,31 +45,33 @@ export const Header: React.FC<HeaderProps> = ({
                 </h1>
               </div>
               <p className="text-xs text-slate-400 hidden sm:block">
-                Automated Syllabus & Textbook Timeline Mapping with Microsoft Word (.docx) Export
+                Automated Syllabus & Textbook Timeline Mapping with Standards Alignment, SEN Matrix & Multilingual Translation
               </p>
             </div>
           </div>
 
-          {/* Quick Metrics & Actions */}
-          <div className="flex items-center space-x-2 sm:space-x-3">
-            {totalLessons > 0 && (
-              <div className="hidden md:flex items-center space-x-3 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700 text-xs">
-                <div>
-                  <span className="text-slate-400">Total Lessons: </span>
-                  <span className="font-bold text-emerald-400">{totalLessons}</span>
-                </div>
-                <div className="h-3 w-px bg-slate-700" />
-                <div>
-                  <span className="text-slate-400">Topics: </span>
-                  <span className="font-bold text-blue-400">{uniqueTopics}</span>
-                </div>
-                <div className="h-3 w-px bg-slate-700" />
-                <div>
-                  <span className="text-slate-400">Timeline: </span>
-                  <span className="font-medium text-slate-200">{metadata.numberOfWeeks} Wks ({metadata.lessonsPerWeek} L/Wk)</span>
-                </div>
-              </div>
-            )}
+          {/* Quick Actions & Modals */}
+          <div className="flex items-center space-x-2 sm:space-x-2.5">
+            <button
+              id="btn-open-standards"
+              onClick={onOpenStandards}
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 hover:border-slate-600 transition-colors shadow-xs cursor-pointer"
+              title="Search national curriculum standards & official outcome codes"
+            >
+              <Compass className="w-4 h-4 text-sky-400" />
+              <span className="hidden sm:inline">Standards DB</span>
+            </button>
+
+            <button
+              id="btn-open-translation"
+              onClick={onOpenTranslation}
+              disabled={totalLessons === 0}
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 hover:border-slate-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors shadow-xs cursor-pointer"
+              title="Translate scheme into French, Spanish, Swahili, Arabic, etc."
+            >
+              <Globe className="w-4 h-4 text-emerald-400" />
+              <span className="hidden sm:inline">Translate</span>
+            </button>
 
             <button
               id="btn-open-portfolio"
@@ -89,7 +95,7 @@ export const Header: React.FC<HeaderProps> = ({
               title="View & Download Standalone Python (Tkinter/ttk) Desktop Script"
             >
               <Code2 className="w-4 h-4 text-emerald-400" />
-              <span className="hidden sm:inline">Python Desktop App</span>
+              <span className="hidden lg:inline">Python App</span>
             </button>
 
             <button
@@ -107,3 +113,4 @@ export const Header: React.FC<HeaderProps> = ({
     </header>
   );
 };
+

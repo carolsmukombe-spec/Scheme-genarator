@@ -37,6 +37,7 @@ interface MatrixGridProps {
   onOpenLessonPlan: (row: SchemeLessonRow) => void;
   onOpenAssessmentQuiz: (row: SchemeLessonRow) => void;
   onOpenLabGuide: (row: SchemeLessonRow) => void;
+  onOpenDifferentiation: (row: SchemeLessonRow) => void;
   onOpenAnalytics: () => void;
   onOpenDateShift: () => void;
   onMoveRowUp: (index: number) => void;
@@ -56,6 +57,7 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
   onOpenLessonPlan,
   onOpenAssessmentQuiz,
   onOpenLabGuide,
+  onOpenDifferentiation,
   onOpenAnalytics,
   onOpenDateShift,
   onMoveRowUp,
@@ -385,7 +387,14 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
 
                       {/* Topic / Subtopic */}
                       <td className="py-2.5 px-3 font-semibold text-slate-900 border-r border-slate-200 align-top">
-                        <div>{row.topic}</div>
+                        <div className="flex items-start justify-between gap-1">
+                          <span>{row.topic}</span>
+                          {row.standardCode && (
+                            <span className="font-mono text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 border border-blue-200 shrink-0">
+                              {row.standardCode}
+                            </span>
+                          )}
+                        </div>
                         {row.subtopic && (
                           <div className="text-[11px] font-normal text-slate-500 mt-0.5 italic">
                             {row.subtopic}
@@ -468,6 +477,16 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
                           >
                             <FlaskConical className="w-3 h-3" />
                             <span>Lab / Practical</span>
+                          </button>
+
+                          {/* SEN & Differentiation Button */}
+                          <button
+                            onClick={() => onOpenDifferentiation(row)}
+                            className="py-1 px-1.5 rounded bg-purple-50 hover:bg-purple-100 text-purple-800 border border-purple-200 text-[10px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                            title="Generate 3-tier leveled tasks and SEN / ELL accommodations"
+                          >
+                            <Layers className="w-3 h-3 text-purple-600" />
+                            <span>SEN / Diff</span>
                           </button>
 
                           {/* Reorder & Control Icons */}

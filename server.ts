@@ -144,6 +144,109 @@ INSTRUCTIONS:
     }
   });
 
+  // Server-side AI Scheme of Work translation endpoint
+  app.post('/api/gemini/translate-scheme', async (req, res) => {
+    try {
+      const { rows, metadata, targetLanguage } = req.body;
+      const apiKey = process.env.GEMINI_API_KEY;
+
+      if (!apiKey || !Array.isArray(rows) || rows.length === 0) {
+        return res.status(400).json({
+          error: 'Missing required parameters or GEMINI_API_KEY',
+          fallbackRecommended: true,
+        });
+      }
+
+      const ai = new GoogleGenAI({
+        apiKey: apiKey,
+        httpOptions: {
+          headers: {
+            'User-Agent': 'aistudio-build',
+          },
+        },
+      });
+
+      const langMap: Record<string, string> = {
+        fr: 'French (Français)',
+        es: 'Spanish (Español)',
+        sw: 'Swahili (Kiswahili)',
+        ar: 'Arabic (العربية)',
+        pt: 'Portuguese (Português)',
+        de: 'German (Deutsch)',
+        zh: 'Chinese (Simplified)',
+        en: 'English',
+      };
+
+      const targetLangName = langMap[targetLanguage] || targetLanguage;
+
+      const prompt = `You are a professional educational curriculum translator.
+Translate the following array of Scheme of Work lesson entries into fluent, pedagogically sound ${targetLangName}.
+Preserve technical domain terminology, structure, week/lesson indexing, and Bloom taxonomy nuances.
+
+Lesson Entries JSON:
+${JSON.stringify(rows.slice(0, 40))}
+`;
+
+      const response = await ai.models.generateContent({
+        model: 'gemini-3.7-flash',
+        contents: prompt,
+        config: {
+          systemInstruction: `You are an expert curriculum translator. Translate all pedagogical fields into ${targetLangName}. Return a JSON array matching the original schema.`,
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                id: { type: Type.STRING },
+                weekNumber: { type: Type.INTEGER },
+                lessonNumber: { type: Type.INTEGER },
+                weekLessonLabel: { type: Type.STRING },
+                dateRange: { type: Type.STRING },
+                topic: { type: Type.STRING },
+                subtopic: { type: Type.STRING },
+                specificLearningObjectives: { type: Type.STRING },
+                bloomLevel: { type: Type.STRING },
+                standardCode: { type: Type.STRING },
+                referencesAndResources: { type: Type.STRING },
+                learningActivities: { type: Type.STRING },
+                assessmentMethod: { type: Type.STRING },
+                keyInquiryQuestion: { type: Type.STRING },
+                coreCompetencies: { type: Type.STRING },
+                remarks: { type: Type.STRING },
+              },
+              required: [
+                'id',
+                'weekNumber',
+                'lessonNumber',
+                'weekLessonLabel',
+                'topic',
+                'specificLearningObjectives',
+                'referencesAndResources',
+                'learningActivities',
+                'assessmentMethod',
+              ],
+            },
+          },
+        },
+      });
+
+      const responseText = response.text;
+      if (!responseText) {
+        throw new Error('Empty translation response from Gemini.');
+      }
+
+      const translatedRows = JSON.parse(responseText);
+      res.json({ success: true, translatedRows });
+    } catch (err: any) {
+      console.error('Translation endpoint error:', err);
+      res.status(500).json({
+        error: err.message || 'Failed to translate scheme with AI',
+        fallbackRecommended: true,
+      });
+    }
+  });
+
   // Vite middleware for development vs Static serving in production
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({

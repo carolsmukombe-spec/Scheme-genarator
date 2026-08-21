@@ -1,4 +1,12 @@
-export type CurriculumFramework = 'standard' | 'cbc' | 'cambridge' | 'ib';
+export type CurriculumFramework =
+  | 'standard'
+  | 'cbc'
+  | 'cambridge'
+  | 'ib'
+  | 'uk_national'
+  | 'us_ngss_ccss'
+  | 'waec'
+  | 'caps';
 
 export type BloomLevel =
   | 'Remembering'
@@ -7,6 +15,8 @@ export type BloomLevel =
   | 'Analyzing'
   | 'Evaluating'
   | 'Creating';
+
+export type SupportedLanguage = 'en' | 'fr' | 'es' | 'sw' | 'ar' | 'pt' | 'de' | 'zh';
 
 export interface SchemeLessonRow {
   id: string;
@@ -18,6 +28,7 @@ export interface SchemeLessonRow {
   subtopic?: string;
   specificLearningObjectives: string;
   bloomLevel?: BloomLevel;
+  standardCode?: string; // e.g. "BIO.8.1.2" or "MS-LS1-1"
   referencesAndResources: string;
   learningActivities: string;
   assessmentMethod: string;
@@ -40,6 +51,45 @@ export interface SchemeMetadata {
   termStartDate?: string; // YYYY-MM-DD
   hasMidtermBreak?: boolean;
   midtermWeekNumber?: number;
+  midtermBreakWeek?: number;
+  currentLanguage?: SupportedLanguage;
+}
+
+export interface DifferentiatedLessonPlan {
+  lessonId: string;
+  lessonLabel: string;
+  subject: string;
+  grade: string;
+  topic: string;
+  subtopic: string;
+  tieredActivities: {
+    foundation: string;
+    standard: string;
+    challenge: string;
+  };
+  senAccommodations: {
+    adhd: string;
+    dyslexia: string;
+    autism: string;
+    ell: string;
+    visualHearing: string;
+  };
+  scaffoldingTechniques: string[];
+  iepGoals: string[];
+  assessmentAccommodations: string[];
+}
+
+export interface CurriculumStandardItem {
+  id: string;
+  framework: CurriculumFramework;
+  code: string;
+  subject: string;
+  grade: string;
+  strand: string;
+  substrand: string;
+  standardDescription: string;
+  suggestedLearningActivities?: string[];
+  coreCompetencies?: string[];
 }
 
 export interface AssessmentQuestion {

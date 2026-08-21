@@ -10,6 +10,9 @@ import { PracticalLabGuideModal } from './components/PracticalLabGuideModal';
 import { AnalyticsDashboardModal } from './components/AnalyticsDashboardModal';
 import { SchemePortfolioModal } from './components/SchemePortfolioModal';
 import { BatchDateShiftModal } from './components/BatchDateShiftModal';
+import { DifferentiatedInstructionModal } from './components/DifferentiatedInstructionModal';
+import { StandardsBrowserModal } from './components/StandardsBrowserModal';
+import { TranslationModal } from './components/TranslationModal';
 import { PrintView } from './components/PrintView';
 import {
   SchemeMetadata,
@@ -18,6 +21,8 @@ import {
   LessonAssessmentQuiz,
   PracticalLabGuide,
   SavedSchemeProject,
+  DifferentiatedLessonPlan,
+  SupportedLanguage,
 } from './types';
 import { PRESET_TEMPLATES } from './data/templates';
 import {
@@ -29,6 +34,7 @@ import {
   reorderSchemeRows,
   shiftSchemeDates,
 } from './utils/schemeGenerator';
+import { generateDifferentiatedPlan } from './utils/differentiationEngine';
 import { exportSchemeToDocx } from './utils/docxExporter';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 
@@ -85,9 +91,12 @@ export default function App() {
   const [selectedLessonPlan, setSelectedLessonPlan] = useState<DailyLessonPlan | null>(null);
   const [selectedQuiz, setSelectedQuiz] = useState<LessonAssessmentQuiz | null>(null);
   const [selectedLabGuide, setSelectedLabGuide] = useState<PracticalLabGuide | null>(null);
+  const [selectedDiffPlan, setSelectedDiffPlan] = useState<DifferentiatedLessonPlan | null>(null);
   const [isAnalyticsOpen, setIsAnalyticsOpen] = useState(false);
   const [isPortfolioOpen, setIsPortfolioOpen] = useState(false);
   const [isDateShiftOpen, setIsDateShiftOpen] = useState(false);
+  const [isStandardsOpen, setIsStandardsOpen] = useState(false);
+  const [isTranslationOpen, setIsTranslationOpen] = useState(false);
   const [isPrintView, setIsPrintView] = useState(false);
 
   // Notification Toast
@@ -140,6 +149,37 @@ export default function App() {
   const handleOpenLabGuide = (row: SchemeLessonRow) => {
     const lab = generatePracticalLabGuide(row, metadata);
     setSelectedLabGuide(lab);
+  };
+
+  // Open SEN & Differentiated Accommodations
+  const handleOpenDifferentiation = (row: SchemeLessonRow) => {
+    const plan = generateDifferentiatedPlan(row, metadata);
+    setSelectedDiffPlan(plan);
+  };
+
+  // Insert Standards into Syllabus text box
+  const handleInsertStandardsToSyllabus = (selectedStandardsText: string) => {
+    const updated = syllabusText.trim()
+      ? `${syllabusText}\n\n--- OFFICIAL CURRICULUM STANDARDS ---\n${selectedStandardsText}`
+      : selectedStandardsText;
+    setSyllabusText(updated);
+    showToast('success', 'Inserted selected curriculum standards into Syllabus workspace.');
+  };
+
+  // Auto match standard codes across matrix
+  const handleAutoMatchStandards = (updatedRows: SchemeLessonRow[]) => {
+    setRows(updatedRows);
+    showToast('success', 'Matched & tagged national standard codes to scheme matrix lessons.');
+  };
+
+  // Apply multilingual translation
+  const handleApplyTranslation = (translatedRows: SchemeLessonRow[], lang: SupportedLanguage) => {
+    setRows(translatedRows);
+    setMetadata({
+      ...metadata,
+      currentLanguage: lang,
+    });
+    showToast('success', `🌐 Successfully translated Scheme of Work matrix (${lang.toUpperCase()}).`);
   };
 
   // Move row up
@@ -434,6 +474,8 @@ export default function App() {
         savedCount={savedProjects.length}
         onOpenPythonModal={() => setIsPythonModalOpen(true)}
         onOpenPortfolio={() => setIsPortfolioOpen(true)}
+        onOpenStandards={() => setIsStandardsOpen(true)}
+        onOpenTranslation={() => setIsTranslationOpen(true)}
         onPrint={() => setIsPrintView(true)}
       />
 
@@ -452,6 +494,7 @@ export default function App() {
             onGenerateAlgorithm={handleGenerateAlgorithm}
             onGenerateAI={handleGenerateAI}
             onReset={handleReset}
+            onOpenStandards={() => setIsStandardsOpen(true)}
           />
         </div>
 
@@ -470,6 +513,7 @@ export default function App() {
             onOpenLessonPlan={handleOpenLessonPlan}
             onOpenAssessmentQuiz={handleOpenQuiz}
             onOpenLabGuide={handleOpenLabGuide}
+            onOpenDifferentiation={handleOpenDifferentiation}
             onOpenAnalytics={() => setIsAnalyticsOpen(true)}
             onOpenDateShift={() => setIsDateShiftOpen(true)}
             onMoveRowUp={handleMoveRowUp}
@@ -511,6 +555,33 @@ export default function App() {
         guide={selectedLabGuide}
         isOpen={selectedLabGuide !== null}
         onClose={() => setSelectedLabGuide(null)}
+      />
+
+      {/* Differentiated Instruction & SEN Accommodations Modal */}
+      <DifferentiatedInstructionModal
+        plan={selectedDiffPlan}
+        metadata={metadata}
+        isOpen={selectedDiffPlan !== null}
+        onClose={() => setSelectedDiffPlan(null)}
+      />
+
+      {/* National Curriculum Standards Library Modal */}
+      <StandardsBrowserModal
+        metadata={metadata}
+        rows={rows}
+        isOpen={isStandardsOpen}
+        onClose={() => setIsStandardsOpen(false)}
+        onInsertToSyllabus={handleInsertStandardsToSyllabus}
+        onAutoMatchToMatrix={handleAutoMatchStandards}
+      />
+
+      {/* Multilingual Translation Modal */}
+      <TranslationModal
+        metadata={metadata}
+        rows={rows}
+        isOpen={isTranslationOpen}
+        onClose={() => setIsTranslationOpen(false)}
+        onApplyTranslation={handleApplyTranslation}
       />
 
       {/* Curriculum Analytics Dashboard */}

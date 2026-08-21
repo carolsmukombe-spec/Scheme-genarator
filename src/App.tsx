@@ -4,10 +4,11 @@ import { InputWizardPanel } from './components/InputWizardPanel';
 import { MatrixGrid } from './components/MatrixGrid';
 import { PythonScriptModal } from './components/PythonScriptModal';
 import { EditRowModal } from './components/EditRowModal';
+import { DailyLessonPlanModal } from './components/DailyLessonPlanModal';
 import { PrintView } from './components/PrintView';
-import { SchemeMetadata, SchemeLessonRow } from './types';
+import { SchemeMetadata, SchemeLessonRow, DailyLessonPlan } from './types';
 import { PRESET_TEMPLATES } from './data/templates';
-import { generateSchemeMatrix } from './utils/schemeGenerator';
+import { generateSchemeMatrix, generateDailyLessonPlan } from './utils/schemeGenerator';
 import { exportSchemeToDocx } from './utils/docxExporter';
 import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react';
 
@@ -24,6 +25,10 @@ export default function App() {
     numberOfWeeks: initialPreset.weeks,
     lessonsPerWeek: initialPreset.lessonsPerWeek,
     availableResources: initialPreset.resources,
+    curriculumFramework: initialPreset.framework,
+    termStartDate: '2026-09-01',
+    hasMidtermBreak: true,
+    midtermBreakWeek: 6,
   });
 
   const [syllabusText, setSyllabusText] = useState(initialPreset.syllabusText);
@@ -35,6 +40,7 @@ export default function App() {
   // Modals and Views
   const [isPythonModalOpen, setIsPythonModalOpen] = useState(false);
   const [editingRow, setEditingRow] = useState<SchemeLessonRow | null>(null);
+  const [selectedLessonPlan, setSelectedLessonPlan] = useState<DailyLessonPlan | null>(null);
   const [isPrintView, setIsPrintView] = useState(false);
 
   // Notification Toast
@@ -62,13 +68,19 @@ export default function App() {
       setRows(generated);
       showToast(
         'success',
-        `⚡ Successfully generated ${generated.length} lessons for ${metadata.subjectName} (${metadata.numberOfWeeks} Wks × ${metadata.lessonsPerWeek} L/Wk)`
+        `⚡ Successfully generated ${generated.length} lessons for ${metadata.subjectName} (${metadata.curriculumFramework.toUpperCase()} • ${metadata.numberOfWeeks} Wks × ${metadata.lessonsPerWeek} L/Wk)`
       );
     } catch (err: any) {
       showToast('error', `Generation failed: ${err.message || 'Unknown error'}`);
     } finally {
       setIsGenerating(false);
     }
+  };
+
+  // Open Daily Lesson Plan
+  const handleOpenLessonPlan = (row: SchemeLessonRow) => {
+    const plan = generateDailyLessonPlan(row, metadata);
+    setSelectedLessonPlan(plan);
   };
 
   // Gemini AI-Enhanced Generation
@@ -310,6 +322,7 @@ export default function App() {
             onDeleteRow={handleDeleteRow}
             onAddRow={handleAddRow}
             onExportCsv={handleExportCsv}
+            onOpenLessonPlan={handleOpenLessonPlan}
           />
         </div>
       </main>
@@ -326,6 +339,13 @@ export default function App() {
         isOpen={editingRow !== null}
         onClose={() => setEditingRow(null)}
         onSave={handleSaveRow}
+      />
+
+      {/* Daily Lesson Plan Modal */}
+      <DailyLessonPlanModal
+        plan={selectedLessonPlan}
+        isOpen={selectedLessonPlan !== null}
+        onClose={() => setSelectedLessonPlan(null)}
       />
 
       {/* Floating Toast Notification */}

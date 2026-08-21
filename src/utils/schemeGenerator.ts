@@ -1,8 +1,67 @@
-import { SchemeLessonRow, SchemeMetadata } from '../types';
+import { BloomLevel, CurriculumFramework, DailyLessonPlan, SchemeLessonRow, SchemeMetadata } from '../types';
 
 interface ParsedBlock {
   topic: string;
+  subtopic?: string;
   objectives: string[];
+  inquiryQuestion?: string;
+  competency?: string;
+}
+
+export function classifyBloomLevel(text: string): BloomLevel {
+  const lower = text.toLowerCase();
+  if (/(design|create|formulate|devise|compose|synthesize|invent|build|model)\b/.test(lower)) {
+    return 'Creating';
+  }
+  if (/(evaluate|assess|justify|critique|judge|appraise|recommend|conclude)\b/.test(lower)) {
+    return 'Evaluating';
+  }
+  if (/(analyze|compare|contrast|differentiate|distinguish|investigate|examine|categorize|deconstruct)\b/.test(lower)) {
+    return 'Analyzing';
+  }
+  if (/(calculate|solve|apply|demonstrate|compute|implement|use|practice|perform|execute|illustrate)\b/.test(lower)) {
+    return 'Applying';
+  }
+  if (/(explain|describe|summarize|discuss|classify|interpret|outline|paraphrase|clarify)\b/.test(lower)) {
+    return 'Understanding';
+  }
+  return 'Remembering'; // Default base level (identify, define, list, name, state, recall)
+}
+
+export function computeWeekDateRange(
+  startDateStr: string | undefined,
+  weekIndex: number, // 1-based
+  hasMidtermBreak: boolean = false,
+  midtermWeek: number = 5
+): { dateRange: string; isMidterm: boolean } {
+  if (!startDateStr) {
+    return { dateRange: '', isMidterm: false };
+  }
+
+  const baseDate = new Date(startDateStr);
+  if (isNaN(baseDate.getTime())) {
+    return { dateRange: '', isMidterm: false };
+  }
+
+  // Adjust for midterm break offset
+  let effectiveWeekOffset = weekIndex - 1;
+  const isMidterm = hasMidtermBreak && weekIndex === midtermWeek;
+
+  const startDayOffset = effectiveWeekOffset * 7;
+  const monday = new Date(baseDate);
+  monday.setDate(baseDate.getDate() + startDayOffset);
+
+  const friday = new Date(monday);
+  friday.setDate(monday.getDate() + 4);
+
+  const formatOpts: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'short' };
+  const mondayStr = monday.toLocaleDateString('en-GB', formatOpts);
+  const fridayStr = friday.toLocaleDateString('en-GB', formatOpts);
+
+  return {
+    dateRange: `${mondayStr} – ${fridayStr}`,
+    isMidterm
+  };
 }
 
 export function parseSyllabus(text: string): ParsedBlock[] {
@@ -10,23 +69,44 @@ export function parseSyllabus(text: string): ParsedBlock[] {
   const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
   const blocks: ParsedBlock[] = [];
   let currentTopic = 'General Topic';
+  let currentSubtopic: string | undefined = undefined;
   let currentObjectives: string[] = [];
 
   for (const line of lines) {
-    const isHeader =
+    const isMainHeader =
       line.toLowerCase().startsWith('unit') ||
-      line.toLowerCase().startsWith('topic') ||
+      line.toLowerCase().startsWith('strand') ||
       line.toLowerCase().startsWith('module') ||
       line.toLowerCase().startsWith('chapter') ||
-      line.endsWith(':') ||
+      (line.endsWith(':') && !line.toLowerCase().startsWith('sub-strand'));
+
+    const isSubHeader =
+      line.toLowerCase().startsWith('sub-strand') ||
+      line.toLowerCase().startsWith('subtopic') ||
+      line.toLowerCase().startsWith('topic') ||
       /^[0-9]+[\.\:]\s+[A-Z]/.test(line);
 
-    if (isHeader) {
+    if (isMainHeader) {
       if (currentObjectives.length > 0) {
-        blocks.push({ topic: currentTopic, objectives: currentObjectives });
+        blocks.push({
+          topic: currentTopic,
+          subtopic: currentSubtopic,
+          objectives: currentObjectives
+        });
         currentObjectives = [];
       }
       currentTopic = line.replace(/[:\-#*]/g, '').trim();
+      currentSubtopic = undefined;
+    } else if (isSubHeader) {
+      if (currentObjectives.length > 0) {
+        blocks.push({
+          topic: currentTopic,
+          subtopic: currentSubtopic,
+          objectives: currentObjectives
+        });
+        currentObjectives = [];
+      }
+      currentSubtopic = line.replace(/[:\-#*]/g, '').trim();
     } else {
       const cleanLine = line.replace(/^[\-\*\•\d\.\)\s]+/, '').trim();
       if (cleanLine.length > 0) {
@@ -36,7 +116,11 @@ export function parseSyllabus(text: string): ParsedBlock[] {
   }
 
   if (currentObjectives.length > 0) {
-    blocks.push({ topic: currentTopic, objectives: currentObjectives });
+    blocks.push({
+      topic: currentTopic,
+      subtopic: currentSubtopic,
+      objectives: currentObjectives
+    });
   }
 
   return blocks;
@@ -52,14 +136,36 @@ export function parseTextbook(text: string): string[] {
     .filter(l => l.length > 0);
 }
 
+const CBC_COMPETENCIES = [
+  'Critical thinking and problem solving',
+  'Communication and collaboration',
+  'Digital literacy & technological acuity',
+  'Creativity and imagination',
+  'Self-efficacy and personal initiative',
+  'Citizenship and leadership values'
+];
+
+const CAMBRIDGE_AO_TAGS = [
+  'AO1: Knowledge with understanding',
+  'AO2: Handling information and problem solving',
+  'AO3: Experimental skills and investigations'
+];
+
+const IB_CRITERIA = [
+  'Criterion A: Knowing and understanding',
+  'Criterion B: Inquiring and designing',
+  'Criterion C: Processing and evaluating',
+  'Criterion D: Reflecting on impacts of science/math'
+];
+
 const ACTIVITY_TEMPLATES = [
-  'Teacher introduces concepts using visual diagrams; learners engage in guided questioning and note-taking.',
+  'Teacher introduces concepts using visual diagrams; learners engage in guided questioning and structured note-taking.',
   'Learners collaborate in pairs on practice problems, followed by peer-review and whole-class discussion.',
   'Hands-on experimental activity/simulation; learners record observations, analyze data, and summarize findings.',
   'Teacher provides worked examples on the board; learners complete step-by-step workbook exercises.',
-  'Think-Pair-Share activity exploring real-life applications; learners create summary mind-maps.',
+  'Think-Pair-Share activity exploring real-life applications; learners construct concept maps.',
   'Interactive digital demonstration; learners complete an inquiry-based investigation worksheet.',
-  'Small-group carousel activity solving case scenarios with plenary recap by teacher.'
+  'Small-group carousel activity solving contextual case studies with plenary recap by teacher.'
 ];
 
 const ASSESSMENT_TEMPLATES = [
@@ -80,10 +186,12 @@ export function generateSchemeMatrix(
   const totalLessons = Math.max(1, meta.numberOfWeeks * meta.lessonsPerWeek);
   const parsedSyllabus = parseSyllabus(syllabusText);
   const parsedReferences = parseTextbook(textbookText);
+  const framework: CurriculumFramework = meta.curriculumFramework || 'standard';
 
-  // Flatten all objectives with their parent topic
+  // Flatten all objectives with parent topics
   interface FlatObjective {
     topic: string;
+    subtopic?: string;
     objective: string;
   }
 
@@ -91,12 +199,16 @@ export function generateSchemeMatrix(
   if (parsedSyllabus.length > 0) {
     for (const b of parsedSyllabus) {
       for (const obj of b.objectives) {
-        flatList.push({ topic: b.topic, objective: obj });
+        flatList.push({
+          topic: b.topic,
+          subtopic: b.subtopic,
+          objective: obj
+        });
       }
     }
   }
 
-  // Fallback if no objectives parsed
+  // Fallback if empty
   if (flatList.length === 0) {
     const subject = meta.subjectName || 'Core Curriculum';
     flatList = [
@@ -109,7 +221,7 @@ export function generateSchemeMatrix(
     ];
   }
 
-  // Fallback references if empty
+  // Fallback references
   let refList = parsedReferences;
   if (refList.length === 0) {
     refList = [
@@ -125,6 +237,13 @@ export function generateSchemeMatrix(
   let lessonCounter = 1;
 
   for (let w = 1; w <= meta.numberOfWeeks; w++) {
+    const { dateRange, isMidterm } = computeWeekDateRange(
+      meta.termStartDate,
+      w,
+      meta.hasMidtermBreak,
+      meta.midtermWeekNumber || 5
+    );
+
     for (let l = 1; l <= meta.lessonsPerWeek; l++) {
       const globalIndex = lessonCounter - 1;
 
@@ -144,14 +263,17 @@ export function generateSchemeMatrix(
         }
       }
 
-      // Select distinct activity and assessment based on lesson position
+      // Pedagogical variation
       const isReviewLesson = l === meta.lessonsPerWeek && w % 3 === 0;
       const isIntroLesson = l === 1;
 
       let activity = ACTIVITY_TEMPLATES[globalIndex % ACTIVITY_TEMPLATES.length];
       let assessment = ASSESSMENT_TEMPLATES[globalIndex % ASSESSMENT_TEMPLATES.length];
 
-      if (isReviewLesson) {
+      if (isMidterm) {
+        activity = 'Midterm revision carousel, addressing previous misunderstandings and conducting structured formative assessments.';
+        assessment = 'Midterm diagnostic assessment and progress feedback rubric.';
+      } else if (isReviewLesson) {
         activity = 'Consolidation session: learners complete timed practice drills and address misconceptions in small study circles.';
         assessment = 'Graded diagnostic mini-test and self-assessment checklist.';
       } else if (isIntroLesson) {
@@ -160,24 +282,49 @@ export function generateSchemeMatrix(
       }
 
       // Format objective with active verb if not present
-      let objectiveText = currentItem.objective;
-      if (!/^(identify|explain|describe|calculate|evaluate|demonstrate|solve|analyze|outline|construct|differentiate)/i.test(objectiveText)) {
-        objectiveText = `By the end of the lesson, learners should be able to: ${objectiveText.charAt(0).toLowerCase() + objectiveText.slice(1)}`;
+      let rawObj = currentItem.objective;
+      const bloomLevel = classifyBloomLevel(rawObj);
+
+      let objectiveText = rawObj;
+      if (!/^(identify|explain|describe|calculate|evaluate|demonstrate|solve|analyze|outline|construct|differentiate|define|investigate)/i.test(rawObj)) {
+        objectiveText = `By the end of the lesson, learners should be able to: ${rawObj.charAt(0).toLowerCase() + rawObj.slice(1)}`;
       } else {
-        objectiveText = `By the end of the lesson, learners should be able to ${objectiveText.charAt(0).toLowerCase() + objectiveText.slice(1)}`;
+        objectiveText = `By the end of the lesson, learners should be able to ${rawObj.charAt(0).toLowerCase() + rawObj.slice(1)}`;
+      }
+
+      // Framework-specific metadata enrichment
+      let coreCompetencies: string | undefined = undefined;
+      let keyInquiryQuestion: string | undefined = undefined;
+
+      if (framework === 'cbc') {
+        coreCompetencies = CBC_COMPETENCIES[globalIndex % CBC_COMPETENCIES.length];
+        keyInquiryQuestion = `How does understanding ${currentItem.subtopic || currentItem.topic} help solve challenges in our community?`;
+      } else if (framework === 'cambridge') {
+        const ao = CAMBRIDGE_AO_TAGS[globalIndex % CAMBRIDGE_AO_TAGS.length];
+        coreCompetencies = ao;
+        keyInquiryQuestion = `How do mathematical and scientific models allow us to predict outcomes in ${currentItem.topic}?`;
+      } else if (framework === 'ib') {
+        const crit = IB_CRITERIA[globalIndex % IB_CRITERIA.length];
+        coreCompetencies = crit;
+        keyInquiryQuestion = `Statement of Inquiry: How does ${currentItem.topic} illustrate the interaction between human systems and the natural world?`;
       }
 
       rows.push({
-        id: `row-${w}-${l}-${Date.now()}`,
+        id: `row-${w}-${l}-${Date.now()}-${Math.random().toString(36).substring(2, 6)}`,
         weekNumber: w,
         lessonNumber: l,
         weekLessonLabel: `W${w} L${l}`,
-        topic: currentItem.topic,
+        dateRange: dateRange || undefined,
+        topic: isMidterm ? `[Mid-Term Assessment] ${currentItem.topic}` : currentItem.topic,
+        subtopic: currentItem.subtopic,
         specificLearningObjectives: objectiveText,
+        bloomLevel,
         referencesAndResources: currentRef,
         learningActivities: activity,
         assessmentMethod: assessment,
-        remarks: 'Planned'
+        keyInquiryQuestion,
+        coreCompetencies,
+        remarks: isMidterm ? 'Mid-Term Break / Review' : 'Planned'
       });
 
       lessonCounter++;
@@ -186,3 +333,78 @@ export function generateSchemeMatrix(
 
   return rows;
 }
+
+export function generateDailyLessonPlan(
+  row: SchemeLessonRow,
+  metadata: SchemeMetadata
+): DailyLessonPlan {
+  const bloom = row.bloomLevel || classifyBloomLevel(row.specificLearningObjectives);
+  const cleanObj = row.specificLearningObjectives.replace(/^By the end of the lesson, learners should be able to:?\s*/i, '');
+
+  const resourcesList = row.referencesAndResources
+    .split('|')
+    .map(s => s.trim())
+    .filter(Boolean);
+
+  const inquiryQ =
+    row.keyInquiryQuestion ||
+    `Why is understanding ${row.topic} crucial for analyzing real-world systems and practical problem solving?`;
+
+  return {
+    id: `plan-${row.id}`,
+    lessonId: row.id,
+    weekLessonLabel: row.weekLessonLabel,
+    dateStr: row.dateRange || `Week ${row.weekNumber} Lesson ${row.lessonNumber}`,
+    subject: metadata.subjectName || 'Subject',
+    grade: metadata.gradeLevel || 'Secondary Level',
+    topic: row.topic,
+    subtopic: row.subtopic || row.topic,
+    durationMinutes: 45,
+    bloomLevel: bloom,
+    specificObjectives: [
+      `Define and explain the core principles of ${row.topic}.`,
+      `Apply step-by-step methods to ${cleanObj}.`,
+      `Collaborate with peers to evaluate and solve practice exercises accurately.`
+    ],
+    keyInquiryQuestion: inquiryQ,
+    prerequisites: `Learners should have basic foundational knowledge of previous lessons in ${metadata.subjectName} and key terminology.`,
+    learningResources: resourcesList.length > 0 ? resourcesList : ['Prescribed Textbook', 'Interactive whiteboard / blackboard', 'Worksheet hand-outs'],
+    stages: [
+      {
+        stageName: '1. Introduction & Hook (Set Induction)',
+        durationMins: 5,
+        teacherActivities: `Teacher presents an intriguing real-world hook or diagnostic question relating to "${row.topic}". Solicits quick oral responses to gauge prior understanding.`,
+        learnerActivities: 'Learners brainstorm ideas in pairs, respond to teacher probing questions, and write down the daily inquiry question.',
+        pointsToNote: 'Ensure active participation and activate schema.'
+      },
+      {
+        stageName: '2. Teacher Exposition & Modeling',
+        durationMins: 15,
+        teacherActivities: `Teacher explicitly explains key concepts using structured visual diagrams and works through 2 concrete examples on the board, emphasizing common pitfalls and notation.`,
+        learnerActivities: 'Learners take concise structured notes, copy the modeled examples, and ask clarifying questions on problem-solving steps.',
+        pointsToNote: 'Check for understanding using cold-calling and mini-whiteboard checks.'
+      },
+      {
+        stageName: '3. Guided & Collaborative Learner Practice',
+        durationMins: 15,
+        teacherActivities: 'Teacher circulates the room providing targeted scaffolding to struggling pairs while offering extension challenges to fast finishers. Monitors peer discussions.',
+        learnerActivities: 'Learners work in pairs or small groups on assigned exercise sets, explaining their reasoning to peers and cross-verifying solutions.',
+        pointsToNote: 'Provide positive reinforcement and identify shared misconceptions.'
+      },
+      {
+        stageName: '4. Plenary, Exit Ticket & Reflection',
+        durationMins: 10,
+        teacherActivities: 'Teacher conducts a rapid plenary recap of the main lesson objectives and administers an exit ticket check.',
+        learnerActivities: 'Learners complete the 2-minute exit ticket individually, summarize key takeaways in their learning journals, and note the homework assignment.',
+        pointsToNote: 'Collect exit slips to inform the next lesson.'
+      }
+    ],
+    differentiation: {
+      remedialSupport: 'Provide step-by-step formula sheets, guided sentence starters, and paired peer tutoring.',
+      extensionForAdvanced: 'Assign open-ended investigative application problems and peer mentoring roles.'
+    },
+    assessment: row.assessmentMethod || 'Formative exit ticket and observation during collaborative group tasks.',
+    reflectionNotes: 'To be completed by the teacher after the lesson delivery (engagement levels, pacing, and areas needing reinforcement).'
+  };
+}
+

@@ -3,12 +3,14 @@ import { PresetTemplate } from '../types';
 export const PRESET_TEMPLATES: PresetTemplate[] = [
   {
     id: 'biology-form3',
-    name: '🧬 High School Biology - Cell Biology & Genetics',
+    name: '🧬 Standard Biology - Cell Biology & Genetics',
+    framework: 'standard',
     subject: 'Biology',
     grade: 'Form 3 / Grade 11',
     term: 'Term 1',
     weeks: 10,
     lessonsPerWeek: 3,
+    description: 'Comprehensive high school biology aligned with standard national curriculum boards.',
     resources: 'Light microscopes, prepared slides (onion root tip), Bunsen burners, petri dishes, projector, digital simulations.',
     syllabusText: `Unit 1: Cell Structure & Microscopy
 - Identify parts and functions of light and electron microscopes
@@ -58,119 +60,106 @@ Chapter 4: Principles of Genetics & Heredity (pp. 110-145)
 - 4.3 Human Genetics & Pedigree Charts (pp. 135-145)`
   },
   {
-    id: 'math-grade9',
-    name: '📐 Grade 9 Mathematics - Algebra & Geometry',
-    subject: 'Mathematics',
-    grade: 'Grade 9',
+    id: 'cbc-science-grade8',
+    name: '🌿 CBC Integrated Science (Strands & Competencies)',
+    framework: 'cbc',
+    subject: 'Integrated Science',
+    grade: 'Grade 8 (Junior School)',
     term: 'Term 1',
     weeks: 10,
     lessonsPerWeek: 4,
-    resources: 'Scientific calculators, geometrical set, graph paper, interactive graphing software (GeoGebra), projector.',
-    syllabusText: `Topic 1: Linear Equations & Inequalities
-- Solve multi-step linear equations involving brackets and fractions
-- Solve simultaneous linear equations by substitution method
-- Solve simultaneous linear equations by elimination method
-- Graph linear inequalities in one and two variables
-- Formulate and solve real-world algebraic word problems
+    description: 'Competency-Based Curriculum featuring Strands, Sub-strands, Core Competencies, Values & PCIs.',
+    resources: 'Science laboratory kit, hand lenses, test tubes, Bunsen burner, local plant specimens, safety goggles, digital tablets.',
+    syllabusText: `Strand 1.0: Mixtures, Elements and Compounds
+- Sub-strand 1.1: Separating Immiscible and Miscible Liquids (Fractional distillation and separating funnel)
+- Sub-strand 1.2: Identification of Acids, Bases and Neutral Solutions using Universal Indicators and pH scale
+- Sub-strand 1.3: Applications of Neutralization Reactions in everyday life (agriculture, health, industry)
 
-Topic 2: Quadratic Expressions & Factoring
-- Expand binomial products using distributive property
-- Factorize algebraic expressions by grouping terms
-- Factorize quadratic trinomials (x^2 + bx + c and ax^2 + bx + c)
-- Apply difference of two squares identity (a^2 - b^2)
-- Solve simple quadratic equations by factoring
+Strand 2.0: Living Things and Their Environment
+- Sub-strand 2.1: Human Reproductive System (Structure, physiological functions, and menstrual hygiene management)
+- Sub-strand 2.2: Excretory System in Humans (Kidney structure, nephron filtration, urine formation, and health practices)
+- Sub-strand 2.3: Environmental Pollution & Waste Management (3Rs principle, compost pits, community environmental clean-up)
 
-Topic 3: Coordinate Geometry & Linear Graphs
-- Calculate gradient (slope) of a line between two points
-- Determine equation of a straight line in y = mx + c form
-- Identify parallel and perpendicular line relationships
-- Find x-intercepts and y-intercepts from equations
-- Interpret graphs representing distance-time and real scenarios
-
-Topic 4: Mensuration & Trigonometry
-- Calculate perimeter and area of composite plane shapes
-- Calculate surface area and volume of prisms and cylinders
-- Apply Pythagorean theorem in 2D and 3D contexts
-- Define sine, cosine, and tangent ratios in right-angled triangles
-- Solve angles of elevation and depression problems`,
-    textbookText: `Unit 1: Algebraic Operations (pp. 1-45)
-- Section 1.1 Solving Linear Equations (pp. 5-18)
-- Section 1.2 Systems of Linear Equations (pp. 19-32)
-- Section 1.3 Linear Inequalities & Number Lines (pp. 33-45)
-
-Unit 2: Quadratic Equations & Polynomials (pp. 48-88)
-- Section 2.1 Binomial Expansions (pp. 48-60)
-- Section 2.2 Factoring Techniques (pp. 61-75)
-- Section 2.3 Quadratic Solutions (pp. 76-88)
-
-Unit 3: Coordinate Geometry & Graphing (pp. 92-130)
-- Section 3.1 Gradient and Intercepts (pp. 92-108)
-- Section 3.2 Equation of Lines & Parallelism (pp. 109-130)
-
-Unit 4: Geometry & Trigonometry (pp. 134-180)
-- Section 4.1 Surface Area and Volumes (pp. 134-152)
-- Section 4.2 Right Triangle Trigonometric Ratios (pp. 153-180)`
+Strand 3.0: Energy and Machines
+- Sub-strand 3.1: Forms and Transformations of Energy (Mechanical, electrical, solar, and conservation of energy)
+- Sub-strand 3.2: Simple Machines and Levers (Classes of levers, mechanical advantage, velocity ratio, and efficiency)`,
+    textbookText: `Grade 8 Integrated Science Learner's Book (KICD Approved)
+- Chapter 1: Chemical Substances in Nature (pp. 1-32)
+- Chapter 2: Acids, Bases & Indicators (pp. 33-60)
+- Chapter 3: Human Anatomy & Physiology (pp. 61-104)
+- Chapter 4: Waste Management and Environmental Health (pp. 105-138)
+- Chapter 5: Energy Transformation & Simple Machines (pp. 139-182)`
   },
   {
-    id: 'cs-grade10',
-    name: '💻 Computer Science - Python & Algorithms',
-    subject: 'Computer Science',
-    grade: 'Grade 10 / Form 2',
-    term: 'Term 2',
+    id: 'cambridge-igcse-physics',
+    name: '⚡ Cambridge IGCSE Physics (AO1 / AO2 / AO3)',
+    framework: 'cambridge',
+    subject: 'Physics',
+    grade: 'IGCSE Year 10 / Form 3',
+    term: 'Term 1',
     weeks: 10,
     lessonsPerWeek: 3,
-    resources: 'Computer laboratory, Python 3 IDLE / VS Code, projector, flow-chart drawing tools, online repl.',
-    syllabusText: `Module 1: Computational Thinking & Algorithm Design
-- Define decomposition, pattern recognition, abstraction, and algorithms
-- Design algorithms using standard flowchart symbols
-- Write pseudocode using standard sequencing, selection, and iteration
-- Trace algorithm logic using trace tables and dry runs
-- Evaluate time efficiency of simple search algorithms
+    description: 'Cambridge Assessment International Education with Assessment Objectives (AO1 Knowledge, AO2 Problem Solving, AO3 Experimental Skills).',
+    resources: 'Ticker timers, dynamics trolleys, force meters (Newton meters), ray boxes, optical pins, digital multimeters, oscilloscope simulation.',
+    syllabusText: `Topic 1: Motion, Forces and Energy
+- 1.1 Physical Quantities and Measurement Techniques (Micrometer screw gauge, vernier calliper, scalar vs vector)
+- 1.2 Speed, Velocity and Acceleration (Distance-time and velocity-time graphs calculation)
+- 1.3 Mass, Weight and Resultant Forces (Newton's First, Second and Third Laws of Motion)
+- 1.4 Momentum and Impulse (Conservation of momentum in collisions and safety features)
+- 1.5 Work, Energy and Power (Kinetic and Gravitational Potential Energy calculations, efficiency percentage)
 
-Module 2: Python Programming Fundamentals
-- Declare and use variables with correct data types (int, float, str, bool)
-- Implement conditional logic using if, elif, and else statements
-- Construct count-controlled loops using for loops and range()
-- Construct condition-controlled loops using while loops
-- Handle user input and format console output cleanly
+Topic 2: Thermal Physics
+- 2.1 States of Matter and Kinetic Particle Model (Brownian motion, diffusion, absolute zero in Kelvin)
+- 2.2 Thermal Expansion of Solids, Liquids and Gases (Bimetallic strips, thermometer calibration)
+- 2.3 Specific Heat Capacity and Latent Heat (Thermal energy formulas Q = mcΔT and Q = mL)
+- 2.4 Thermal Energy Transfers (Conduction, convection, radiation, and vacuum flask design)`,
+    textbookText: `Cambridge IGCSE Physics Coursebook (David Sang)
+- Section 1: Making Measurements & Kinematics (pp. 1-28)
+- Section 2: Forces & Momentum in Action (pp. 29-65)
+- Section 3: Energy Resources, Work & Power (pp. 66-98)
+- Section 4: Kinetic Particle Theory & Thermal Properties (pp. 100-142)
+- Section 5: Thermal Energy Transfer (pp. 143-170)`
+  },
+  {
+    id: 'ib-myp-math',
+    name: '🌐 IB MYP Mathematics (Inquiry & Criteria A-D)',
+    framework: 'ib',
+    subject: 'Mathematics',
+    grade: 'MYP Year 4 / Grade 9',
+    term: 'Term 1',
+    weeks: 10,
+    lessonsPerWeek: 4,
+    description: 'International Baccalaureate Middle Years Programme with Global Contexts, Key Concepts & Inquiry Questions.',
+    resources: 'Scientific/Graphic calculators, spreadsheet software, geometric dynamic software, statistical datasets, project workbooks.',
+    syllabusText: `Unit 1: Algebraic Patterns & Real-World Modeling
+- Key Concept: Form | Related Concepts: Representation, Model | Global Context: Scientific and Technical Innovation
+- Statement of Inquiry: Mathematical models allow us to represent relationships and make predictive decisions.
+- Objective A: Knowing and understanding algebraic expressions, binomial expansions, and linear systems.
+- Objective B: Investigating patterns in arithmetic and geometric sequences.
+- Objective C: Communicating mathematical reasoning using correct symbolic notation and graphical representations.
+- Objective D: Applying mathematics in real-life contexts (economic breakeven and cost forecasting).
 
-Module 3: Data Structures & Modularity
-- Create, access, and manipulate Python lists and indexing
-- Implement list methods (append, pop, insert, sort)
-- Define reusable functions with parameters and return values
-- Understand local vs global variable scope
-- Read and write plain text files (.txt and .csv)
-
-Module 4: Testing, Debugging & Ethics
-- Differentiate syntax errors, runtime errors, and logic errors
-- Design test plans using normal, boundary, and erroneous test data
-- Apply defensive programming techniques (try-except blocks)
-- Discuss ethical implications of AI and computer security`,
-    textbookText: `Chapter 1: Algorithms & Problem Solving (pp. 10-35)
-- 1.1 Flowcharts & Pseudocode Conventions (pp. 10-22)
-- 1.2 Trace Tables & Logic Verification (pp. 23-35)
-
-Chapter 2: Core Python Constructs (pp. 38-80)
-- 2.1 Variables, Types & Arithmetic (pp. 38-52)
-- 2.2 Conditional Branching (pp. 53-65)
-- 2.3 Iteration & Loops (pp. 66-80)
-
-Chapter 3: Modular Code & Collections (pp. 84-125)
-- 3.1 Lists, Tuples & String Methods (pp. 84-102)
-- 3.2 Functions, Scope & Parameters (pp. 103-125)
-
-Chapter 4: File I/O & Program Testing (pp. 128-160)
-- 4.1 Reading/Writing Files (pp. 128-142)
-- 4.2 Debugging, Test Plans & Ethics (pp. 143-160)`
+Unit 2: Geometric Measurement & Spatial Reasoning
+- Key Concept: Relationships | Related Concepts: Measurement, Space | Global Context: Orientation in Space and Time
+- Right-angled triangle trigonometry (Sine, Cosine, Tangent ratios and angles of elevation/depression)
+- 3D Mensuration: Surface area and volumes of pyramids, cones, and spheres
+- Deductive geometric proofs and circle theorem conjectures`,
+    textbookText: `MYP Mathematics 4 & 5 (Oxford IB Diploma Programme)
+- Chapter 1: Algebraic Relationships & Sequences (pp. 4-48)
+- Chapter 2: Linear & Quadratic Modeling in Real Life (pp. 49-96)
+- Chapter 3: Spatial Measurement & Trigonometric Applications (pp. 98-150)
+- Chapter 4: Geometric Investigations & Theorems (pp. 152-198)`
   },
   {
     id: 'chemistry-form4',
     name: '⚗️ Chemistry - Stoichiometry & Chemical Bonding',
+    framework: 'standard',
     subject: 'Chemistry',
     grade: 'Grade 11 / Form 3',
     term: 'Term 1',
     weeks: 10,
     lessonsPerWeek: 3,
+    description: 'Comprehensive secondary chemistry covering quantitative stoichiometry and chemical bonding.',
     resources: 'Fume hood, analytical balance, volumetric flasks, burettes, pipettes, chemical reagents, safety goggles.',
     syllabusText: `Unit 1: Atomic Structure & The Periodic Table
 - Describe subatomic particle arrangement (protons, neutrons, electrons)
@@ -214,3 +203,4 @@ Chapter 4: Volumetric Analysis (pp. 134-170)
 - 4.2 Acid-Base Titrations in Practice (pp. 151-170)`
   }
 ];
+

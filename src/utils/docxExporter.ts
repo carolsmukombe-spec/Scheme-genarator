@@ -17,7 +17,7 @@ import {
   PageNumber
 } from 'docx';
 import saveAs from 'file-saver';
-import { SchemeLessonRow, SchemeMetadata } from '../types';
+import { DailyLessonPlan, SchemeLessonRow, SchemeMetadata } from '../types';
 
 export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLessonRow[]): Promise<void> {
   const tableHeaderStyle = {
@@ -32,6 +32,10 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
     right: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
   };
 
+  const isCBC = meta.curriculumFramework === 'cbc';
+  const isCambridge = meta.curriculumFramework === 'cambridge';
+  const isIB = meta.curriculumFramework === 'ib';
+
   // Header Row
   const headerRow = new TableRow({
     tableHeader: true,
@@ -44,7 +48,7 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
         children: [
           new Paragraph({
             alignment: AlignmentType.CENTER,
-            children: [new TextRun({ text: 'Week & Lesson', bold: true, color: tableHeaderStyle.color, size: 18 })],
+            children: [new TextRun({ text: 'Wk & Lesson', bold: true, color: tableHeaderStyle.color, size: 17 })],
           }),
         ],
       }),
@@ -55,7 +59,14 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
         children: [
           new Paragraph({
             alignment: AlignmentType.LEFT,
-            children: [new TextRun({ text: 'Topic / Subtopic', bold: true, color: tableHeaderStyle.color, size: 18 })],
+            children: [
+              new TextRun({
+                text: isCBC ? 'Strand / Sub-strand' : 'Topic / Subtopic',
+                bold: true,
+                color: tableHeaderStyle.color,
+                size: 17
+              })
+            ],
           }),
         ],
       }),
@@ -66,29 +77,36 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
         children: [
           new Paragraph({
             alignment: AlignmentType.LEFT,
-            children: [new TextRun({ text: 'Specific Learning Objectives', bold: true, color: tableHeaderStyle.color, size: 18 })],
+            children: [
+              new TextRun({
+                text: isCBC ? 'Specific Learning Outcomes & Competencies' : 'Specific Learning Objectives',
+                bold: true,
+                color: tableHeaderStyle.color,
+                size: 17
+              })
+            ],
           }),
         ],
       }),
       new TableCell({
-        width: { size: 18, type: WidthType.PERCENTAGE },
+        width: { size: 16, type: WidthType.PERCENTAGE },
         shading: { fill: tableHeaderStyle.fill, type: ShadingType.CLEAR },
         borders: borderConfig,
         children: [
           new Paragraph({
             alignment: AlignmentType.LEFT,
-            children: [new TextRun({ text: 'Textbook & Resources', bold: true, color: tableHeaderStyle.color, size: 18 })],
+            children: [new TextRun({ text: 'Textbook & Resources', bold: true, color: tableHeaderStyle.color, size: 17 })],
           }),
         ],
       }),
       new TableCell({
-        width: { size: 18, type: WidthType.PERCENTAGE },
+        width: { size: 20, type: WidthType.PERCENTAGE },
         shading: { fill: tableHeaderStyle.fill, type: ShadingType.CLEAR },
         borders: borderConfig,
         children: [
           new Paragraph({
             alignment: AlignmentType.LEFT,
-            children: [new TextRun({ text: 'Learning Activities', bold: true, color: tableHeaderStyle.color, size: 18 })],
+            children: [new TextRun({ text: 'Learning Activities / Inquiry', bold: true, color: tableHeaderStyle.color, size: 17 })],
           }),
         ],
       }),
@@ -99,7 +117,7 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
         children: [
           new Paragraph({
             alignment: AlignmentType.LEFT,
-            children: [new TextRun({ text: 'Assessment Method', bold: true, color: tableHeaderStyle.color, size: 18 })],
+            children: [new TextRun({ text: 'Assessment Method', bold: true, color: tableHeaderStyle.color, size: 17 })],
           }),
         ],
       }),
@@ -111,6 +129,50 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
     const isZebra = index % 2 === 1;
     const bgFill = isZebra ? 'F8FAFC' : 'FFFFFF';
 
+    const labelWithDate = row.dateRange
+      ? `${row.weekLessonLabel}\n(${row.dateRange})`
+      : row.weekLessonLabel;
+
+    // Build enriched objectives block
+    const objChildren: Paragraph[] = [
+      new Paragraph({
+        children: [
+          new TextRun({ text: row.specificLearningObjectives, size: 16, color: '1E293B' }),
+        ],
+      })
+    ];
+
+    if (row.bloomLevel) {
+      objChildren.push(
+        new Paragraph({
+          spacing: { before: 40 },
+          children: [
+            new TextRun({ text: `[Bloom's: ${row.bloomLevel}] `, bold: true, size: 14, color: '2563EB' }),
+            row.coreCompetencies ? new TextRun({ text: `| ${row.coreCompetencies}`, size: 14, color: '059669' }) : new TextRun({ text: '' })
+          ]
+        })
+      );
+    }
+
+    // Build enriched activities block
+    const actChildren: Paragraph[] = [
+      new Paragraph({
+        children: [new TextRun({ text: row.learningActivities, size: 16, color: '334155' })]
+      })
+    ];
+
+    if (row.keyInquiryQuestion) {
+      actChildren.push(
+        new Paragraph({
+          spacing: { before: 40 },
+          children: [
+            new TextRun({ text: 'Inquiry: ', bold: true, size: 14, color: '4B5563' }),
+            new TextRun({ text: row.keyInquiryQuestion, italics: true, size: 14, color: '4B5563' })
+          ]
+        })
+      );
+    }
+
     return new TableRow({
       cantSplit: true,
       children: [
@@ -121,7 +183,10 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
           children: [
             new Paragraph({
               alignment: AlignmentType.CENTER,
-              children: [new TextRun({ text: row.weekLessonLabel, bold: true, size: 18, color: '1E293B' })],
+              children: [
+                new TextRun({ text: row.weekLessonLabel, bold: true, size: 17, color: '1E293B' }),
+                row.dateRange ? new TextRun({ text: `\n${row.dateRange}`, size: 13, color: '64748B' }) : new TextRun({ text: '' })
+              ],
             }),
           ],
         }),
@@ -131,39 +196,32 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
           borders: borderConfig,
           children: [
             new Paragraph({
-              children: [new TextRun({ text: row.topic, bold: true, size: 18, color: '0F172A' })],
+              children: [new TextRun({ text: row.topic, bold: true, size: 17, color: '0F172A' })],
             }),
+            row.subtopic ? new Paragraph({ children: [new TextRun({ text: row.subtopic, italics: true, size: 14, color: '475569' })] }) : new Paragraph({ children: [] })
           ],
         }),
         new TableCell({
           width: { size: 26, type: WidthType.PERCENTAGE },
           shading: { fill: bgFill, type: ShadingType.CLEAR },
           borders: borderConfig,
-          children: [
-            new Paragraph({
-              children: [new TextRun({ text: row.specificLearningObjectives, size: 17, color: '334155' })],
-            }),
-          ],
+          children: objChildren,
         }),
         new TableCell({
-          width: { size: 18, type: WidthType.PERCENTAGE },
+          width: { size: 16, type: WidthType.PERCENTAGE },
           shading: { fill: bgFill, type: ShadingType.CLEAR },
           borders: borderConfig,
           children: [
             new Paragraph({
-              children: [new TextRun({ text: row.referencesAndResources, size: 17, color: '334155' })],
+              children: [new TextRun({ text: row.referencesAndResources, size: 16, color: '334155' })],
             }),
           ],
         }),
         new TableCell({
-          width: { size: 18, type: WidthType.PERCENTAGE },
+          width: { size: 20, type: WidthType.PERCENTAGE },
           shading: { fill: bgFill, type: ShadingType.CLEAR },
           borders: borderConfig,
-          children: [
-            new Paragraph({
-              children: [new TextRun({ text: row.learningActivities, size: 17, color: '334155' })],
-            }),
-          ],
+          children: actChildren,
         }),
         new TableCell({
           width: { size: 12, type: WidthType.PERCENTAGE },
@@ -171,13 +229,22 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
           borders: borderConfig,
           children: [
             new Paragraph({
-              children: [new TextRun({ text: row.assessmentMethod, size: 17, color: '334155' })],
+              children: [new TextRun({ text: row.assessmentMethod, size: 16, color: '334155' })],
             }),
           ],
         }),
       ],
     });
   });
+
+  const frameworkLabel =
+    meta.curriculumFramework === 'cbc'
+      ? 'Competency-Based Curriculum (CBC)'
+      : meta.curriculumFramework === 'cambridge'
+      ? 'Cambridge International (CAIE)'
+      : meta.curriculumFramework === 'ib'
+      ? 'International Baccalaureate (IB)'
+      : 'National Curriculum Standard';
 
   const doc = new Document({
     sections: [
@@ -187,7 +254,7 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
             size: {
               orientation: PageOrientation.LANDSCAPE,
             },
-            margin: { top: 720, bottom: 720, left: 720, right: 720 }, // 0.5 inch margins
+            margin: { top: 720, bottom: 720, left: 720, right: 720 },
           },
         },
         headers: {
@@ -197,8 +264,8 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
                 alignment: AlignmentType.RIGHT,
                 children: [
                   new TextRun({
-                    text: `${meta.schoolName ? meta.schoolName + ' | ' : ''}Scheme of Work: ${meta.subjectName} - ${meta.gradeLevel}`,
-                    size: 16,
+                    text: `${meta.schoolName ? meta.schoolName + ' | ' : ''}Scheme of Work: ${meta.subjectName} - ${meta.gradeLevel} (${frameworkLabel})`,
+                    size: 15,
                     color: '94A3B8',
                   }),
                 ],
@@ -212,11 +279,11 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
               new Paragraph({
                 alignment: AlignmentType.RIGHT,
                 children: [
-                  new TextRun({ text: `Generated via AI Schemes of Work Generator | Academic Year: ${meta.academicYear || '2026/2027'}`, size: 16, color: '94A3B8' }),
-                  new TextRun({ text: '  Page ', size: 16, color: '94A3B8' }),
-                  new TextRun({ children: [PageNumber.CURRENT], size: 16, color: '94A3B8' }),
-                  new TextRun({ text: ' of ', size: 16, color: '94A3B8' }),
-                  new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 16, color: '94A3B8' }),
+                  new TextRun({ text: `Generated via AI Schemes of Work Generator | Academic Year: ${meta.academicYear || '2026/2027'}`, size: 15, color: '94A3B8' }),
+                  new TextRun({ text: '  Page ', size: 15, color: '94A3B8' }),
+                  new TextRun({ children: [PageNumber.CURRENT], size: 15, color: '94A3B8' }),
+                  new TextRun({ text: ' of ', size: 15, color: '94A3B8' }),
+                  new TextRun({ children: [PageNumber.TOTAL_PAGES], size: 15, color: '94A3B8' }),
                 ],
               }),
             ],
@@ -226,24 +293,24 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
           new Paragraph({
             heading: HeadingLevel.TITLE,
             alignment: AlignmentType.CENTER,
-            spacing: { after: 120 },
+            spacing: { after: 100 },
             children: [
               new TextRun({
                 text: meta.schoolName ? meta.schoolName.toUpperCase() : 'OFFICIAL SCHEME OF WORK',
                 bold: true,
-                size: 28,
+                size: 26,
                 color: '1E3A8A',
               }),
             ],
           }),
           new Paragraph({
             alignment: AlignmentType.CENTER,
-            spacing: { after: 200 },
+            spacing: { after: 180 },
             children: [
               new TextRun({
-                text: `DEPARTMENT OF ${meta.subjectName ? meta.subjectName.toUpperCase() : 'ACADEMICS'} — TEACHING & LEARNING PLAN`,
+                text: `DEPARTMENT OF ${meta.subjectName ? meta.subjectName.toUpperCase() : 'ACADEMICS'} — ${frameworkLabel.toUpperCase()}`,
                 bold: true,
-                size: 20,
+                size: 18,
                 color: '475569',
               }),
             ],
@@ -252,7 +319,7 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
           // Metadata Info Box Table
           new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
-            margins: { top: 100, bottom: 100, left: 150, right: 150 },
+            margins: { top: 80, bottom: 80, left: 120, right: 120 },
             rows: [
               new TableRow({
                 children: [
@@ -263,8 +330,8 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
                     children: [
                       new Paragraph({
                         children: [
-                          new TextRun({ text: 'Subject: ', bold: true, size: 18 }),
-                          new TextRun({ text: meta.subjectName || 'N/A', size: 18 }),
+                          new TextRun({ text: 'Subject: ', bold: true, size: 17 }),
+                          new TextRun({ text: meta.subjectName || 'N/A', size: 17 }),
                         ],
                       }),
                     ],
@@ -276,8 +343,8 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
                     children: [
                       new Paragraph({
                         children: [
-                          new TextRun({ text: 'Grade / Form: ', bold: true, size: 18 }),
-                          new TextRun({ text: meta.gradeLevel || 'N/A', size: 18 }),
+                          new TextRun({ text: 'Grade / Level: ', bold: true, size: 17 }),
+                          new TextRun({ text: meta.gradeLevel || 'N/A', size: 17 }),
                         ],
                       }),
                     ],
@@ -289,8 +356,8 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
                     children: [
                       new Paragraph({
                         children: [
-                          new TextRun({ text: 'Term / Semester: ', bold: true, size: 18 }),
-                          new TextRun({ text: meta.termSemester || 'Term 1', size: 18 }),
+                          new TextRun({ text: 'Term: ', bold: true, size: 17 }),
+                          new TextRun({ text: meta.termSemester || 'Term 1', size: 17 }),
                         ],
                       }),
                     ],
@@ -302,8 +369,8 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
                     children: [
                       new Paragraph({
                         children: [
-                          new TextRun({ text: 'Academic Year: ', bold: true, size: 18 }),
-                          new TextRun({ text: meta.academicYear || '2026/2027', size: 18 }),
+                          new TextRun({ text: 'Academic Year: ', bold: true, size: 17 }),
+                          new TextRun({ text: meta.academicYear || '2026/2027', size: 17 }),
                         ],
                       }),
                     ],
@@ -319,8 +386,8 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
                     children: [
                       new Paragraph({
                         children: [
-                          new TextRun({ text: 'Total Weeks: ', bold: true, size: 18 }),
-                          new TextRun({ text: `${meta.numberOfWeeks} Weeks`, size: 18 }),
+                          new TextRun({ text: 'Framework: ', bold: true, size: 17 }),
+                          new TextRun({ text: frameworkLabel, size: 16 }),
                         ],
                       }),
                     ],
@@ -332,8 +399,8 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
                     children: [
                       new Paragraph({
                         children: [
-                          new TextRun({ text: 'Lessons / Week: ', bold: true, size: 18 }),
-                          new TextRun({ text: `${meta.lessonsPerWeek} Lessons (${meta.numberOfWeeks * meta.lessonsPerWeek} Total)`, size: 18 }),
+                          new TextRun({ text: 'Period Distribution: ', bold: true, size: 17 }),
+                          new TextRun({ text: `${meta.numberOfWeeks} Wks × ${meta.lessonsPerWeek} Lsn (${meta.numberOfWeeks * meta.lessonsPerWeek} Total)`, size: 16 }),
                         ],
                       }),
                     ],
@@ -345,8 +412,8 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
                     children: [
                       new Paragraph({
                         children: [
-                          new TextRun({ text: 'Teacher: ', bold: true, size: 18 }),
-                          new TextRun({ text: meta.teacherName || 'Subject Educator', size: 18 }),
+                          new TextRun({ text: 'Educator: ', bold: true, size: 17 }),
+                          new TextRun({ text: meta.teacherName || 'Subject Educator', size: 17 }),
                         ],
                       }),
                     ],
@@ -358,8 +425,8 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
                     children: [
                       new Paragraph({
                         children: [
-                          new TextRun({ text: 'Status: ', bold: true, size: 18 }),
-                          new TextRun({ text: 'Approved Scheme', size: 18, color: '15803D' }),
+                          new TextRun({ text: 'Status: ', bold: true, size: 17 }),
+                          new TextRun({ text: 'Official Curriculum Plan', size: 17, color: '15803D' }),
                         ],
                       }),
                     ],
@@ -369,21 +436,21 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
             ],
           }),
 
-          new Paragraph({ spacing: { after: 200 } }),
+          new Paragraph({ spacing: { after: 160 } }),
 
           // Main Scheme Matrix Table
           new Table({
             width: { size: 100, type: WidthType.PERCENTAGE },
-            margins: { top: 80, bottom: 80, left: 100, right: 100 },
+            margins: { top: 70, bottom: 70, left: 90, right: 90 },
             rows: [headerRow, ...tableDataRows],
           }),
 
-          new Paragraph({ spacing: { before: 240, after: 120 } }),
+          new Paragraph({ spacing: { before: 200, after: 100 } }),
 
           // Approvals & Signatures Box
           new Paragraph({
             children: [
-              new TextRun({ text: 'ADMINISTRATIVE ENDORSEMENTS & VERIFICATION', bold: true, size: 18, color: '1E3A8A' }),
+              new TextRun({ text: 'ADMINISTRATIVE ENDORSEMENTS & QUALITY ASSURANCE', bold: true, size: 17, color: '1E3A8A' }),
             ],
           }),
           new Table({
@@ -396,27 +463,27 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
                     width: { size: 33, type: WidthType.PERCENTAGE },
                     borders: borderConfig,
                     children: [
-                      new Paragraph({ children: [new TextRun({ text: 'Teacher in Charge:', bold: true, size: 18 })] }),
-                      new Paragraph({ children: [new TextRun({ text: `Name: ${meta.teacherName || '.....................................'}`, size: 16 })] }),
-                      new Paragraph({ children: [new TextRun({ text: 'Sign: ................................ Date: .................', size: 16 })] }),
+                      new Paragraph({ children: [new TextRun({ text: 'Subject Teacher:', bold: true, size: 17 })] }),
+                      new Paragraph({ children: [new TextRun({ text: `Name: ${meta.teacherName || '.....................................'}`, size: 15 })] }),
+                      new Paragraph({ children: [new TextRun({ text: 'Signature: ......................... Date: .................', size: 15 })] }),
                     ],
                   }),
                   new TableCell({
                     width: { size: 33, type: WidthType.PERCENTAGE },
                     borders: borderConfig,
                     children: [
-                      new Paragraph({ children: [new TextRun({ text: 'Head of Department (HOD):', bold: true, size: 18 })] }),
-                      new Paragraph({ children: [new TextRun({ text: 'Name: .................................................', size: 16 })] }),
-                      new Paragraph({ children: [new TextRun({ text: 'Sign: ................................ Date: .................', size: 16 })] }),
+                      new Paragraph({ children: [new TextRun({ text: 'Head of Department (HOD):', bold: true, size: 17 })] }),
+                      new Paragraph({ children: [new TextRun({ text: 'Name: .................................................', size: 15 })] }),
+                      new Paragraph({ children: [new TextRun({ text: 'Signature: ......................... Date: .................', size: 15 })] }),
                     ],
                   }),
                   new TableCell({
                     width: { size: 34, type: WidthType.PERCENTAGE },
                     borders: borderConfig,
                     children: [
-                      new Paragraph({ children: [new TextRun({ text: 'Principal / Academic Dean:', bold: true, size: 18 })] }),
-                      new Paragraph({ children: [new TextRun({ text: 'Name: .................................................', size: 16 })] }),
-                      new Paragraph({ children: [new TextRun({ text: 'Sign / Stamp: .................... Date: .................', size: 16 })] }),
+                      new Paragraph({ children: [new TextRun({ text: 'Academic Dean / Principal:', bold: true, size: 17 })] }),
+                      new Paragraph({ children: [new TextRun({ text: 'Name: .................................................', size: 15 })] }),
+                      new Paragraph({ children: [new TextRun({ text: 'Stamp & Sign: ..................... Date: .................', size: 15 })] }),
                     ],
                   }),
                 ],
@@ -432,3 +499,155 @@ export async function exportSchemeToDocx(meta: SchemeMetadata, rows: SchemeLesso
   const safeFilename = `${meta.subjectName.replace(/[^a-zA-Z0-9_-]/g, '_') || 'Scheme_of_Work'}_${meta.gradeLevel.replace(/[^a-zA-Z0-9_-]/g, '_')}_${meta.termSemester.replace(/[^a-zA-Z0-9_-]/g, '_')}.docx`;
   saveAs(blob, safeFilename);
 }
+
+export async function exportDailyLessonPlanToDocx(plan: DailyLessonPlan): Promise<void> {
+  const borderConfig = {
+    top: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
+    bottom: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
+    left: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
+    right: { style: BorderStyle.SINGLE, size: 4, color: 'CBD5E1' },
+  };
+
+  const stageRows = plan.stages.map((stage) => {
+    return new TableRow({
+      cantSplit: true,
+      children: [
+        new TableCell({
+          width: { size: 22, type: WidthType.PERCENTAGE },
+          borders: borderConfig,
+          shading: { fill: 'F8FAFC', type: ShadingType.CLEAR },
+          children: [
+            new Paragraph({
+              children: [
+                new TextRun({ text: stage.stageName, bold: true, size: 16, color: '1E3A8A' }),
+                new TextRun({ text: `\n(${stage.durationMins} mins)`, size: 14, color: '64748B' })
+              ]
+            })
+          ]
+        }),
+        new TableCell({
+          width: { size: 36, type: WidthType.PERCENTAGE },
+          borders: borderConfig,
+          children: [
+            new Paragraph({
+              children: [new TextRun({ text: stage.teacherActivities, size: 16, color: '1E293B' })]
+            })
+          ]
+        }),
+        new TableCell({
+          width: { size: 42, type: WidthType.PERCENTAGE },
+          borders: borderConfig,
+          children: [
+            new Paragraph({
+              children: [new TextRun({ text: stage.learnerActivities, size: 16, color: '1E293B' })]
+            }),
+            new Paragraph({
+              spacing: { before: 40 },
+              children: [
+                new TextRun({ text: 'Points to Note: ', bold: true, size: 14, color: '059669' }),
+                new TextRun({ text: stage.pointsToNote, italics: true, size: 14, color: '059669' })
+              ]
+            })
+          ]
+        })
+      ]
+    });
+  });
+
+  const doc = new Document({
+    sections: [
+      {
+        properties: {
+          page: {
+            margin: { top: 720, bottom: 720, left: 720, right: 720 },
+          }
+        },
+        children: [
+          new Paragraph({
+            heading: HeadingLevel.TITLE,
+            alignment: AlignmentType.CENTER,
+            children: [
+              new TextRun({ text: 'DAILY LESSON PLAN', bold: true, size: 26, color: '1E3A8A' })
+            ]
+          }),
+          new Paragraph({
+            alignment: AlignmentType.CENTER,
+            spacing: { after: 160 },
+            children: [
+              new TextRun({ text: `${plan.subject} | ${plan.grade} | ${plan.weekLessonLabel} (${plan.dateStr})`, bold: true, size: 18, color: '475569' })
+            ]
+          }),
+
+          // Metadata Table
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            margins: { top: 60, bottom: 60, left: 100, right: 100 },
+            rows: [
+              new TableRow({
+                children: [
+                  new TableCell({
+                    width: { size: 50, type: WidthType.PERCENTAGE },
+                    borders: borderConfig,
+                    children: [
+                      new Paragraph({ children: [new TextRun({ text: 'Topic: ', bold: true, size: 16 }), new TextRun({ text: plan.topic, size: 16 })] }),
+                      new Paragraph({ children: [new TextRun({ text: 'Subtopic: ', bold: true, size: 16 }), new TextRun({ text: plan.subtopic, size: 16 })] }),
+                      new Paragraph({ children: [new TextRun({ text: 'Duration: ', bold: true, size: 16 }), new TextRun({ text: `${plan.durationMinutes} Minutes`, size: 16 })] })
+                    ]
+                  }),
+                  new TableCell({
+                    width: { size: 50, type: WidthType.PERCENTAGE },
+                    borders: borderConfig,
+                    children: [
+                      new Paragraph({ children: [new TextRun({ text: "Bloom's Cognitive Level: ", bold: true, size: 16 }), new TextRun({ text: plan.bloomLevel, color: '2563EB', bold: true, size: 16 })] }),
+                      new Paragraph({ children: [new TextRun({ text: 'Prerequisites: ', bold: true, size: 16 }), new TextRun({ text: plan.prerequisites, size: 15 })] })
+                    ]
+                  })
+                ]
+              })
+            ]
+          }),
+
+          new Paragraph({ spacing: { before: 120, after: 60 }, children: [new TextRun({ text: 'KEY INQUIRY QUESTION', bold: true, size: 16, color: '1E3A8A' })] }),
+          new Paragraph({ children: [new TextRun({ text: plan.keyInquiryQuestion, italics: true, size: 16 })] }),
+
+          new Paragraph({ spacing: { before: 120, after: 60 }, children: [new TextRun({ text: 'SPECIFIC LESSON OBJECTIVES', bold: true, size: 16, color: '1E3A8A' })] }),
+          ...plan.specificObjectives.map(obj => new Paragraph({ bullet: { level: 0 }, children: [new TextRun({ text: obj, size: 16 })] })),
+
+          new Paragraph({ spacing: { before: 120, after: 60 }, children: [new TextRun({ text: 'LEARNING RESOURCES & APPARATUS', bold: true, size: 16, color: '1E3A8A' })] }),
+          ...plan.learningResources.map(res => new Paragraph({ bullet: { level: 0 }, children: [new TextRun({ text: res, size: 16 })] })),
+
+          new Paragraph({ spacing: { before: 160, after: 80 }, children: [new TextRun({ text: 'LESSON DELIVERY STAGES', bold: true, size: 18, color: '1E3A8A' })] }),
+
+          new Table({
+            width: { size: 100, type: WidthType.PERCENTAGE },
+            margins: { top: 60, bottom: 60, left: 100, right: 100 },
+            rows: [
+              new TableRow({
+                tableHeader: true,
+                children: [
+                  new TableCell({ width: { size: 22, type: WidthType.PERCENTAGE }, shading: { fill: '1E3A8A', type: ShadingType.CLEAR }, borders: borderConfig, children: [new Paragraph({ children: [new TextRun({ text: 'Stage & Time', bold: true, color: 'FFFFFF', size: 16 })] })] }),
+                  new TableCell({ width: { size: 36, type: WidthType.PERCENTAGE }, shading: { fill: '1E3A8A', type: ShadingType.CLEAR }, borders: borderConfig, children: [new Paragraph({ children: [new TextRun({ text: 'Teacher Activities', bold: true, color: 'FFFFFF', size: 16 })] })] }),
+                  new TableCell({ width: { size: 42, type: WidthType.PERCENTAGE }, shading: { fill: '1E3A8A', type: ShadingType.CLEAR }, borders: borderConfig, children: [new Paragraph({ children: [new TextRun({ text: 'Learner Activities & Key Notes', bold: true, color: 'FFFFFF', size: 16 })] })] }),
+                ]
+              }),
+              ...stageRows
+            ]
+          }),
+
+          new Paragraph({ spacing: { before: 140, after: 60 }, children: [new TextRun({ text: 'DIFFERENTIATION STRATEGIES', bold: true, size: 16, color: '1E3A8A' })] }),
+          new Paragraph({ children: [new TextRun({ text: '• Remedial / Scaffolding: ', bold: true, size: 15 }), new TextRun({ text: plan.differentiation.remedialSupport, size: 15 })] }),
+          new Paragraph({ children: [new TextRun({ text: '• Extension / Gifted: ', bold: true, size: 15 }), new TextRun({ text: plan.differentiation.extensionForAdvanced, size: 15 })] }),
+
+          new Paragraph({ spacing: { before: 140, after: 60 }, children: [new TextRun({ text: 'ASSESSMENT & POST-LESSON REFLECTION', bold: true, size: 16, color: '1E3A8A' })] }),
+          new Paragraph({ children: [new TextRun({ text: `Assessment Strategy: ${plan.assessment}`, size: 15 })] }),
+          new Paragraph({ spacing: { before: 60 }, children: [new TextRun({ text: `Teacher's Self-Evaluation / Notes: ${plan.reflectionNotes}`, italics: true, size: 14, color: '64748B' })] })
+        ]
+      }
+    ]
+  });
+
+  const blob = await Packer.toBlob(doc);
+  const safeFilename = `Lesson_Plan_${plan.subject}_${plan.weekLessonLabel.replace(/\s+/g, '_')}.docx`;
+  saveAs(blob, safeFilename);
+}
+

@@ -13,9 +13,13 @@ import {
   Clock,
   Layers,
   Copy,
-  Check
+  Check,
+  BookOpenCheck,
+  Calendar,
+  Sparkles,
+  Award
 } from 'lucide-react';
-import { SchemeLessonRow, SchemeMetadata } from '../types';
+import { BloomLevel, SchemeLessonRow, SchemeMetadata } from '../types';
 
 interface MatrixGridProps {
   rows: SchemeLessonRow[];
@@ -27,6 +31,7 @@ interface MatrixGridProps {
   onDeleteRow: (id: string) => void;
   onAddRow: () => void;
   onExportCsv: () => void;
+  onOpenLessonPlan: (row: SchemeLessonRow) => void;
 }
 
 export const MatrixGrid: React.FC<MatrixGridProps> = ({
@@ -39,9 +44,11 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
   onDeleteRow,
   onAddRow,
   onExportCsv,
+  onOpenLessonPlan,
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterWeek, setFilterWeek] = useState<string>('all');
+  const [filterBloom, setFilterBloom] = useState<string>('all');
   const [copiedRowId, setCopiedRowId] = useState<string | null>(null);
   const [copiedAll, setCopiedAll] = useState(false);
 
@@ -52,26 +59,49 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
       row.referencesAndResources.toLowerCase().includes(searchTerm.toLowerCase()) ||
       row.learningActivities.toLowerCase().includes(searchTerm.toLowerCase()) ||
       row.assessmentMethod.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      row.weekLessonLabel.toLowerCase().includes(searchTerm.toLowerCase());
+      row.weekLessonLabel.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (row.dateRange && row.dateRange.toLowerCase().includes(searchTerm.toLowerCase()));
 
     const matchesWeek = filterWeek === 'all' || `W${row.weekNumber}` === filterWeek;
+    const matchesBloom = filterBloom === 'all' || row.bloomLevel === filterBloom;
 
-    return matchesSearch && matchesWeek;
+    return matchesSearch && matchesWeek && matchesBloom;
   });
 
   const availableWeeks = Array.from(new Set<number>(rows.map((r) => r.weekNumber))).sort(
     (a, b) => a - b
   );
 
+  const getBloomBadgeColor = (level?: BloomLevel) => {
+    switch (level) {
+      case 'Remembering':
+        return 'bg-slate-100 text-slate-700 border-slate-200';
+      case 'Understanding':
+        return 'bg-blue-50 text-blue-700 border-blue-200';
+      case 'Applying':
+        return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      case 'Analyzing':
+        return 'bg-amber-50 text-amber-700 border-amber-200';
+      case 'Evaluating':
+        return 'bg-purple-50 text-purple-700 border-purple-200';
+      case 'Creating':
+        return 'bg-rose-50 text-rose-700 border-rose-200';
+      default:
+        return 'bg-slate-100 text-slate-700 border-slate-200';
+    }
+  };
+
   const handleCopySingleRow = async (row: SchemeLessonRow) => {
     const text = [
-      `Lesson: ${row.weekLessonLabel}`,
+      `Lesson: ${row.weekLessonLabel}${row.dateRange ? ` (${row.dateRange})` : ''}`,
       `Topic: ${row.topic}`,
       `Objectives: ${row.specificLearningObjectives}`,
+      row.bloomLevel ? `Bloom's Taxonomy: ${row.bloomLevel}` : '',
+      row.keyInquiryQuestion ? `Inquiry Question: ${row.keyInquiryQuestion}` : '',
       `Resources: ${row.referencesAndResources}`,
       `Activities: ${row.learningActivities}`,
       `Assessment: ${row.assessmentMethod}`
-    ].join('\n');
+    ].filter(Boolean).join('\n');
 
     try {
       await navigator.clipboard.writeText(text);
@@ -84,11 +114,11 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
 
   const handleCopyAllRows = async () => {
     if (rows.length === 0) return;
-    const header = `${metadata.schoolName || 'SCHEME OF WORK'}\nSubject: ${metadata.subjectName} (${metadata.gradeLevel}) | Term: ${metadata.termSemester}\n\n`;
+    const header = `${metadata.schoolName || 'SCHEME OF WORK'}\nSubject: ${metadata.subjectName} (${metadata.gradeLevel}) | Term: ${metadata.termSemester}\nCurriculum Framework: ${metadata.curriculumFramework.toUpperCase()}\n\n`;
     const formatted = rows
       .map(
         (r) =>
-          `[${r.weekLessonLabel}] ${r.topic}\n- Objectives: ${r.specificLearningObjectives}\n- Textbook/Resources: ${r.referencesAndResources}\n- Activities: ${r.learningActivities}\n- Assessment: ${r.assessmentMethod}\n`
+          `[${r.weekLessonLabel}${r.dateRange ? ` | ${r.dateRange}` : ''}] ${r.topic}\n- Objectives: ${r.specificLearningObjectives}${r.bloomLevel ? ` [Bloom: ${r.bloomLevel}]` : ''}\n- Resources: ${r.referencesAndResources}\n- Activities: ${r.learningActivities}\n- Assessment: ${r.assessmentMethod}\n`
       )
       .join('\n');
 
@@ -116,12 +146,15 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
                 Schemes of Work Matrix
                 {rows.length > 0 && (
                   <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                    {rows.length} Lessons Generated
+                    {rows.length} Lessons Mapped
                   </span>
                 )}
               </h2>
-              <p className="text-xs text-slate-500">
-                {metadata.subjectName} • {metadata.gradeLevel} • {metadata.termSemester}
+              <p className="text-xs text-slate-500 flex items-center gap-2">
+                <span>{metadata.subjectName} • {metadata.gradeLevel} • {metadata.termSemester}</span>
+                <span className="font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.2 rounded">
+                  {metadata.curriculumFramework.toUpperCase()}
+                </span>
               </p>
             </div>
           </div>
@@ -166,7 +199,7 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
               className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed transition-colors cursor-pointer"
             >
               <Trash2 className="w-3.5 h-3.5" />
-              <span>Clear Matrix</span>
+              <span>Clear</span>
             </button>
 
             <button
@@ -176,7 +209,7 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
               className="flex items-center space-x-2 px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white text-xs font-bold shadow-xs hover:shadow transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
             >
               <FileDown className="w-4 h-4" />
-              <span>{isExportingDocx ? 'Generating Word Doc...' : '💾 Export to Microsoft Word (.docx)'}</span>
+              <span>{isExportingDocx ? 'Generating Word Doc...' : '💾 Export Word (.docx)'}</span>
             </button>
           </div>
         </div>
@@ -190,17 +223,17 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search topics, objectives, references, activities, assessments..."
+                placeholder="Search topics, objectives, dates, references, activities, Bloom's level..."
                 className="w-full text-xs pl-8 pr-3 py-1.5 rounded-lg border border-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-600 bg-white"
               />
             </div>
 
             <div className="flex items-center space-x-2 w-full sm:w-auto">
-              <label className="text-xs font-medium text-slate-600 whitespace-nowrap">Filter Week:</label>
+              <label className="text-xs font-medium text-slate-600 whitespace-nowrap">Week:</label>
               <select
                 value={filterWeek}
                 onChange={(e) => setFilterWeek(e.target.value)}
-                className="text-xs px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+                className="text-xs px-2 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
               >
                 <option value="all">All Weeks ({rows.length})</option>
                 {availableWeeks.map((w) => (
@@ -208,6 +241,21 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
                     Week {w}
                   </option>
                 ))}
+              </select>
+
+              <label className="text-xs font-medium text-slate-600 whitespace-nowrap ml-1">Bloom's:</label>
+              <select
+                value={filterBloom}
+                onChange={(e) => setFilterBloom(e.target.value)}
+                className="text-xs px-2 py-1.5 rounded-lg border border-slate-300 bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+              >
+                <option value="all">All Levels</option>
+                <option value="Remembering">Remembering</option>
+                <option value="Understanding">Understanding</option>
+                <option value="Applying">Applying</option>
+                <option value="Analyzing">Analyzing</option>
+                <option value="Evaluating">Evaluating</option>
+                <option value="Creating">Creating</option>
               </select>
             </div>
           </div>
@@ -223,12 +271,12 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
             </div>
             <h3 className="text-base font-bold text-slate-800 mb-1">No Schemes of Work Generated Yet</h3>
             <p className="text-xs text-slate-500 max-w-md mb-4 leading-relaxed">
-              Configure your timeline and curriculum syllabus on the left panel, then click{' '}
-              <strong className="text-blue-700">"⚡ Generate Schemes of Work Matrix"</strong> to map the lessons.
+              Configure your curriculum framework and syllabus in the left wizard, then click{' '}
+              <strong className="text-blue-700">"⚡ Generate Schemes of Work Matrix"</strong>.
             </p>
             <div className="inline-flex items-center space-x-2 px-3 py-1.5 bg-blue-50 text-blue-700 text-xs font-medium rounded-lg border border-blue-200">
               <Clock className="w-4 h-4" />
-              <span>Ready for {metadata.numberOfWeeks} Weeks × {metadata.lessonsPerWeek} Lessons/Week</span>
+              <span>Ready for {metadata.numberOfWeeks} Weeks × {metadata.lessonsPerWeek} Lessons/Week ({metadata.curriculumFramework.toUpperCase()})</span>
             </div>
           </div>
         ) : filteredRows.length === 0 ? (
@@ -239,8 +287,9 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
               onClick={() => {
                 setSearchTerm('');
                 setFilterWeek('all');
+                setFilterBloom('all');
               }}
-              className="mt-2 text-xs text-blue-600 hover:underline"
+              className="mt-2 text-xs text-blue-600 hover:underline cursor-pointer"
             >
               Clear filters
             </button>
@@ -250,25 +299,25 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="bg-slate-900 text-white text-xs uppercase tracking-wider font-bold">
-                  <th className="py-3 px-3 w-20 text-center border-r border-slate-800">
-                    Week & Lesson
+                  <th className="py-3 px-3 w-24 text-center border-r border-slate-800">
+                    Week & Dates
                   </th>
                   <th className="py-3 px-3 w-40 border-r border-slate-800">
                     Topic / Subtopic
                   </th>
-                  <th className="py-3 px-4 border-r border-slate-800 min-w-[220px]">
-                    Specific Learning Objectives
+                  <th className="py-3 px-4 border-r border-slate-800 min-w-[240px]">
+                    Learning Objectives & Bloom's Level
                   </th>
-                  <th className="py-3 px-3 border-r border-slate-800 min-w-[160px]">
-                    Textbook & Resource Reference
+                  <th className="py-3 px-3 border-r border-slate-800 min-w-[150px]">
+                    Textbook & Resources
                   </th>
-                  <th className="py-3 px-3 border-r border-slate-800 min-w-[180px]">
-                    Learning Activities
+                  <th className="py-3 px-3 border-r border-slate-800 min-w-[190px]">
+                    Learning Activities & Inquiry
                   </th>
-                  <th className="py-3 px-3 min-w-[140px]">
+                  <th className="py-3 px-3 min-w-[130px]">
                     Assessment Method
                   </th>
-                  <th className="py-3 px-2 w-20 text-center">
+                  <th className="py-3 px-2 w-28 text-center">
                     Actions
                   </th>
                 </tr>
@@ -284,21 +333,48 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
                         isEven ? 'bg-white' : 'bg-slate-50/70'
                       }`}
                     >
-                      {/* Week & Lesson */}
+                      {/* Week & Lesson + Date Range */}
                       <td className="py-2.5 px-3 text-center font-bold text-slate-900 border-r border-slate-200 align-top whitespace-nowrap">
                         <span className="inline-block px-2 py-0.5 rounded bg-blue-100 text-blue-900 font-mono text-[11px]">
                           {row.weekLessonLabel}
                         </span>
+                        {row.dateRange && (
+                          <div className="text-[10px] text-slate-500 font-normal mt-1 flex items-center justify-center gap-1">
+                            <Calendar className="w-3 h-3 text-slate-400" />
+                            {row.dateRange}
+                          </div>
+                        )}
                       </td>
 
                       {/* Topic / Subtopic */}
                       <td className="py-2.5 px-3 font-semibold text-slate-900 border-r border-slate-200 align-top">
-                        {row.topic}
+                        <div>{row.topic}</div>
+                        {row.subtopic && (
+                          <div className="text-[11px] font-normal text-slate-500 mt-0.5 italic">
+                            {row.subtopic}
+                          </div>
+                        )}
                       </td>
 
                       {/* Specific Learning Objectives */}
                       <td className="py-2.5 px-4 text-slate-700 border-r border-slate-200 align-top leading-relaxed">
-                        {row.specificLearningObjectives}
+                        <div>{row.specificLearningObjectives}</div>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                          {row.bloomLevel && (
+                            <span
+                              className={`text-[10px] font-semibold px-2 py-0.5 rounded border ${getBloomBadgeColor(
+                                row.bloomLevel
+                              )}`}
+                            >
+                              Bloom: {row.bloomLevel}
+                            </span>
+                          )}
+                          {row.coreCompetencies && (
+                            <span className="text-[10px] font-medium px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200">
+                              {row.coreCompetencies}
+                            </span>
+                          )}
+                        </div>
                       </td>
 
                       {/* Textbook & Resources */}
@@ -308,7 +384,12 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
 
                       {/* Learning Activities */}
                       <td className="py-2.5 px-3 text-slate-700 border-r border-slate-200 align-top leading-relaxed">
-                        {row.learningActivities}
+                        <div>{row.learningActivities}</div>
+                        {row.keyInquiryQuestion && (
+                          <div className="mt-1 text-[11px] text-indigo-700 bg-indigo-50/60 p-1.5 rounded border border-indigo-100 italic">
+                            <span className="font-semibold not-italic">Inquiry:</span> "{row.keyInquiryQuestion}"
+                          </div>
+                        )}
                       </td>
 
                       {/* Assessment Method */}
@@ -321,32 +402,44 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
 
                       {/* Actions */}
                       <td className="py-2.5 px-2 text-center align-top whitespace-nowrap">
-                        <div className="flex items-center justify-center space-x-1">
+                        <div className="flex flex-col gap-1 items-center">
+                          {/* Lesson Plan Button */}
                           <button
-                            onClick={() => handleCopySingleRow(row)}
-                            className="p-1 rounded hover:bg-slate-200 text-slate-600 hover:text-blue-600 transition-colors cursor-pointer"
-                            title="Copy single lesson text to clipboard"
+                            onClick={() => onOpenLessonPlan(row)}
+                            className="w-full py-1 px-2 rounded bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold flex items-center justify-center gap-1 transition-colors cursor-pointer"
+                            title="Generate and view daily lesson plan breakdown"
                           >
-                            {copiedRowId === row.id ? (
-                              <Check className="w-3.5 h-3.5 text-emerald-600" />
-                            ) : (
-                              <Copy className="w-3.5 h-3.5" />
-                            )}
+                            <BookOpenCheck className="w-3.5 h-3.5" />
+                            <span>Lesson Plan</span>
                           </button>
-                          <button
-                            onClick={() => onEditRow(row)}
-                            className="p-1 rounded hover:bg-slate-200 text-slate-600 hover:text-blue-600 transition-colors cursor-pointer"
-                            title="Edit Lesson Row"
-                          >
-                            <Edit2 className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            onClick={() => onDeleteRow(row.id)}
-                            className="p-1 rounded hover:bg-rose-100 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
-                            title="Delete Lesson Row"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+
+                          <div className="flex items-center justify-center space-x-1 mt-0.5">
+                            <button
+                              onClick={() => handleCopySingleRow(row)}
+                              className="p-1 rounded hover:bg-slate-200 text-slate-600 hover:text-blue-600 transition-colors cursor-pointer"
+                              title="Copy single lesson text to clipboard"
+                            >
+                              {copiedRowId === row.id ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-600" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                            <button
+                              onClick={() => onEditRow(row)}
+                              className="p-1 rounded hover:bg-slate-200 text-slate-600 hover:text-blue-600 transition-colors cursor-pointer"
+                              title="Edit Lesson Row"
+                            >
+                              <Edit2 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => onDeleteRow(row.id)}
+                              className="p-1 rounded hover:bg-rose-100 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+                              title="Delete Lesson Row"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
                         </div>
                       </td>
                     </tr>
@@ -360,21 +453,22 @@ export const MatrixGrid: React.FC<MatrixGridProps> = ({
 
       {/* Table Footer Summary */}
       {rows.length > 0 && (
-        <div className="p-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between text-xs text-slate-600">
+        <div className="p-3 border-t border-slate-200 bg-slate-50 flex flex-col sm:flex-row items-center justify-between text-xs text-slate-600 gap-2">
           <div className="flex items-center space-x-4">
             <span>
               Showing <strong>{filteredRows.length}</strong> of <strong>{rows.length}</strong> planned lessons
             </span>
             <span className="hidden sm:inline text-slate-300">|</span>
             <span className="hidden sm:inline">
-              Subject: <strong>{metadata.subjectName}</strong> ({metadata.gradeLevel})
+              Framework: <strong className="text-blue-700">{metadata.curriculumFramework.toUpperCase()}</strong>
             </span>
           </div>
           <div className="text-right text-[11px] text-slate-500">
-            Export ready in standard Ministry/Board Landscape Format
+            Export ready in standard Ministry/Board Landscape Format (.docx)
           </div>
         </div>
       )}
     </div>
   );
 };
+

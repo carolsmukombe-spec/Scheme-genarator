@@ -1,0 +1,90 @@
+import React from 'react';
+import { BookOpen, Sparkles, Download, Printer, Code2, CheckCircle2 } from 'lucide-react';
+import { SchemeMetadata, SchemeLessonRow } from '../types';
+
+interface HeaderProps {
+  metadata: SchemeMetadata;
+  rows: SchemeLessonRow[];
+  onOpenPythonModal: () => void;
+  onPrint: () => void;
+}
+
+export const Header: React.FC<HeaderProps> = ({
+  metadata,
+  rows,
+  onOpenPythonModal,
+  onPrint,
+}) => {
+  const totalLessons = rows.length;
+  const uniqueTopics = new Set(rows.map(r => r.topic)).size;
+
+  return (
+    <header id="main-header" className="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-16">
+          {/* Logo & Title */}
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center shadow-inner">
+              <BookOpen className="w-6 h-6 text-white" />
+            </div>
+            <div>
+              <div className="flex items-center space-x-2">
+                <h1 className="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                  AI Schemes of Work Generator
+                  <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-400/30">
+                    Pro Edition
+                  </span>
+                </h1>
+              </div>
+              <p className="text-xs text-slate-400 hidden sm:block">
+                Automated Syllabus & Textbook Timeline Mapping with Microsoft Word (.docx) Export
+              </p>
+            </div>
+          </div>
+
+          {/* Quick Metrics & Actions */}
+          <div className="flex items-center space-x-2 sm:space-x-3">
+            {totalLessons > 0 && (
+              <div className="hidden md:flex items-center space-x-3 bg-slate-800/80 px-3 py-1.5 rounded-lg border border-slate-700 text-xs">
+                <div>
+                  <span className="text-slate-400">Total Lessons: </span>
+                  <span className="font-bold text-emerald-400">{totalLessons}</span>
+                </div>
+                <div className="h-3 w-px bg-slate-700" />
+                <div>
+                  <span className="text-slate-400">Topics: </span>
+                  <span className="font-bold text-blue-400">{uniqueTopics}</span>
+                </div>
+                <div className="h-3 w-px bg-slate-700" />
+                <div>
+                  <span className="text-slate-400">Timeline: </span>
+                  <span className="font-medium text-slate-200">{metadata.numberOfWeeks} Wks ({metadata.lessonsPerWeek} L/Wk)</span>
+                </div>
+              </div>
+            )}
+
+            <button
+              id="btn-open-python-modal"
+              onClick={onOpenPythonModal}
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 hover:border-slate-600 transition-colors shadow-sm cursor-pointer"
+              title="View & Download Standalone Python (Tkinter/ttk) Desktop Script"
+            >
+              <Code2 className="w-4 h-4 text-emerald-400" />
+              <span>Python Desktop App</span>
+            </button>
+
+            <button
+              id="btn-print-view"
+              onClick={onPrint}
+              disabled={totalLessons === 0}
+              className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 hover:border-slate-600 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+            >
+              <Printer className="w-4 h-4 text-sky-400" />
+              <span className="hidden sm:inline">Print / PDF</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+  );
+};

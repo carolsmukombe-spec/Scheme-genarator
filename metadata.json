@@ -1,0 +1,6 @@
+{
+  "name": "AI Schemes of Work Generator",
+  "description": "An automated educational tool for teachers to create official Schemes of Work by matching curriculum syllabi and textbook resources into a structured timeline with Word DOCX export.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
